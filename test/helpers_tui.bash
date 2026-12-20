@@ -112,28 +112,30 @@ function podman_tui_select_image_cmd() {
     menu_index=0;;
   "diff")
     menu_index=1;;
-  "history")
+  "force remove")
     menu_index=2;;
-  "import")
+  "history")
     menu_index=3;;
-  "inspect")
+  "import")
     menu_index=4;;
-  "prune")
+  "inspect")
     menu_index=5;;
-  "push")
+  "prune")
     menu_index=6;;
-  "remove")
+  "push")
     menu_index=7;;
-  "save")
+  "remove")
     menu_index=8;;
-  "pull")
+  "save")
     menu_index=9;;
-  "tag")
+  "pull")
     menu_index=10;;
-  "tree")
+  "tag")
     menu_index=11;;
-  "untag")
+  "tree")
     menu_index=12;;
+  "untag")
+    menu_index=13;;
   esac
 
   podman_tui_select_menu $menu_index

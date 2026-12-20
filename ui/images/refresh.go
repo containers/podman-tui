@@ -7,6 +7,7 @@ import (
 	putils "github.com/containers/podman-tui/pdcs/utils"
 	"github.com/containers/podman-tui/ui/style"
 	"github.com/containers/podman-tui/ui/utils"
+	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
@@ -45,33 +46,45 @@ func (img *Images) refresh(_ int) {
 		size := putils.SizeToStr(images[i].Size)
 		created := putils.CreatedToStr(images[i].Created)
 
+		var cellTextColor tcell.Color
+
+		if images[i].Containers > 0 {
+			cellTextColor = style.RunningStatusFgColor
+		} else {
+			cellTextColor = style.FgColor
+		}
 		// repository name column
 		img.table.SetCell(rowIndex, viewImageRepoNameColIndex,
 			tview.NewTableCell(repo).
+				SetTextColor(cellTextColor).
 				SetExpansion(expand).
 				SetAlign(alignment))
 
 		// tag column
 		img.table.SetCell(rowIndex, viewImageTagColIndex,
 			tview.NewTableCell(tag).
+				SetTextColor(cellTextColor).
 				SetExpansion(expand).
 				SetAlign(alignment))
 
 		// id column
 		img.table.SetCell(rowIndex, viewImageIDColIndex,
 			tview.NewTableCell(imgIDString).
+				SetTextColor(cellTextColor).
 				SetExpansion(expand).
 				SetAlign(alignment))
 
 		// created at column
 		img.table.SetCell(rowIndex, viewImageCreatedAtColIndex,
 			tview.NewTableCell(created).
+				SetTextColor(cellTextColor).
 				SetExpansion(expand).
 				SetAlign(alignment))
 
 		// size column
 		img.table.SetCell(rowIndex, viewImageSizeColIndex,
 			tview.NewTableCell(size).
+				SetTextColor(cellTextColor).
 				SetExpansion(expand).
 				SetAlign(alignment))
 
