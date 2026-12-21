@@ -375,7 +375,8 @@ func (d *NetworkConnectDialog) GetConnectOptions() networks.NetworkConnect {
 	var connectOptions networks.NetworkConnect
 
 	_, selectedCnt := d.container.GetCurrentOption()
-	container := strings.Split(selectedCnt, " ")[0]
+	// container := strings.Split(selectedCnt, " ")[0]
+	container, _, _ := strings.Cut(selectedCnt, " ")
 	connectOptions.Container = container
 	connectOptions.Network = d.networkName
 	connectOptions.IPv4 = strings.TrimSpace(d.ipv4.GetText())

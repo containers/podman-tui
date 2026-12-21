@@ -1,6 +1,6 @@
 module github.com/containers/podman-tui
 
-go 1.25.9
+go 1.26.8
 
 require (
 	github.com/distribution/reference v0.6.0

@@ -20,6 +20,7 @@ linters:
     - depguard
     - wrapcheck
     - prealloc
+    - exhaustruct_v5
     # deprecated
     - wsl
     - gomodguard

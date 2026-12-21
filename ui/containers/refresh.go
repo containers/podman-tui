@@ -51,7 +51,8 @@ func (cnt *Containers) refresh(maxWidth int) {
 
 		var cellTextColor tcell.Color
 
-		cntShortStatus := strings.Split(strings.ToLower(cntStatus), " ")[0]
+		// cntShortStatus := strings.Split(strings.ToLower(cntStatus), " ")[0]
+		cntShortStatus, _, _ := strings.Cut(strings.ToLower(cntStatus), " ")
 
 		switch cntShortStatus {
 		case "up":
