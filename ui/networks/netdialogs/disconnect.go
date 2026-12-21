@@ -279,7 +279,8 @@ func (d *NetworkDisconnectDialog) SetNetworkInfo(id string, name string) {
 // GetDisconnectOptions returns network disconnect options.
 func (d *NetworkDisconnectDialog) GetDisconnectOptions() (string, string) {
 	_, selectedCnt := d.container.GetCurrentOption()
-	container := strings.Split(selectedCnt, " ")[0]
+	// container := strings.Split(selectedCnt, " ")[0]
+	container, _, _ := strings.Cut(selectedCnt, " ")
 
 	return d.networkName, container
 }
