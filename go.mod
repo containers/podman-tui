@@ -16,7 +16,7 @@ require (
 	github.com/rs/zerolog v1.35.1
 	github.com/sirupsen/logrus v1.10.2
 	github.com/spf13/cobra v1.10.2
-	go.podman.io/buildah v1.46.0
+	go.podman.io/buildah v1.46.1
 	go.podman.io/common v0.70.0
 	go.podman.io/podman/v6 v6.2.1
 	go.podman.io/storage v1.65.1
