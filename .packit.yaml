@@ -50,8 +50,8 @@ jobs:
     enable_net: true
     packages: [podman-tui-fedora]
     targets:
-      - epel-9-x86_64
-      - epel-9-aarch64
+      #- epel-9-x86_64
+      #- epel-9-aarch64
       - epel-10-x86_64
       - epel-10-aarch64
 
