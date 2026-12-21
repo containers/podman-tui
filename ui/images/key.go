@@ -55,7 +55,12 @@ func (img *Images) InputHandler() func(event *tcell.EventKey, setFocus func(p tv
 			}
 
 			if event.Key() == utils.DeleteKey.EventKey() {
-				img.rm()
+				if event.Modifiers()&tcell.ModShift != 0 {
+					img.rm(true)
+				} else {
+					img.rm(false)
+				}
+
 				setFocus(img)
 
 				return

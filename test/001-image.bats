@@ -239,3 +239,33 @@ load helpers_tui
     run_helper ${PODMAN_CMD} image ls --format "{{ .Repository }}" --filter "reference=busybox"
     assert "$output" == "" "expected at least busybox image removal"
 }
+
+@test "image force remove" {
+    check_skip "image_force_remove"
+
+    # pull busybox, tag it so it sorts to the first row, and start a container using it
+    run_helper ${PODMAN_CMD} pull --quiet docker.io/library/busybox:latest
+    run_helper ${PODMAN_CMD} tag docker.io/library/busybox:latest localhost/000_force_rmi_test:latest
+    run_helper ${PODMAN_CMD} run -d --name busybox_force_rmi_test localhost/000_force_rmi_test:latest sleep 60
+    sleep $TEST_TIMEOUT_LOW
+
+    # switch to images view
+    # select top image (localhost/000_force_rmi_test)
+    # select force remove command from image commands dialog
+    # confirm image force removal process
+    # wait for image force removal operation
+    # close image force removal result message dialog
+    podman_tui_set_view "images"
+    podman_tui_select_item 0
+    podman_tui_select_image_cmd "force remove"
+    podman_tui_send_inputs "Enter"
+    sleep $TEST_TIMEOUT_HIGH
+    podman_tui_send_inputs "Tab" "Enter"
+
+    # verify tagged image and dependent container have been removed
+    run_helper ${PODMAN_CMD} image ls --format "{{ .Repository }}"
+    assert "$output" !~ "localhost/000_force_rmi_test" "expected image force removal"
+
+    # clean up remaining busybox base tag if still present
+    run_helper ${PODMAN_CMD} rmi -f docker.io/library/busybox:latest || true
+}

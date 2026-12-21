@@ -104,6 +104,7 @@ func NewImages() *Images {
 	images.cmdDialog = dialogs.NewCommandDialog([][]string{
 		{"build", "build an image from Containerfile"},
 		{"diff", "inspect changes to the image's file systems"},
+		{"force rm", "force remove the selected image"},
 		{"history", "show history of the selected image"},
 		{"import", "create a container image from a tarball"},
 		{"inspect", "display the configuration of the selected image"},
@@ -170,7 +171,9 @@ func NewImages() *Images {
 		case utils.PruneCommandLabel:
 			images.prune()
 		case "rm":
-			images.remove()
+			images.remove(false)
+		case utils.ForceRemoveCommandLabel:
+			images.remove(true)
 		}
 	})
 
@@ -328,10 +331,10 @@ func (img *Images) getSelectedItem() (string, string) {
 	}
 
 	row, _ := img.table.GetSelection()
-	imageRepo := img.table.GetCell(row, 0).Text
-	imageTag := img.table.GetCell(row, 1).Text
+	imageRepo := img.table.GetCell(row, viewImageRepoNameColIndex).Text
+	imageTag := img.table.GetCell(row, viewImageTagColIndex).Text
 	imageName := imageRepo + ":" + imageTag
-	imageID := img.table.GetCell(row, 2).Text //nolint:mnd
+	imageID := img.table.GetCell(row, viewImageIDColIndex).Text
 
 	return imageID, imageName
 }

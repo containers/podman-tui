@@ -18,8 +18,9 @@ const (
 	// RefreshInterval application refresh interval.
 	RefreshInterval = 1000 * time.Millisecond
 
-	ContainerIDLabel  = "CONTAINER ID:"
-	PruneCommandLabel = "prune"
+	ContainerIDLabel        = "CONTAINER ID:"
+	PruneCommandLabel       = "prune"
+	ForceRemoveCommandLabel = "force rm"
 
 	idLimit = 12
 )

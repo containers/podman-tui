@@ -17,6 +17,8 @@ func (img *Images) runCommand(cmd string) { //nolint:cyclop
 		img.buildDialog.Display()
 	case "diff":
 		img.diff()
+	case "force rm":
+		img.rm(true)
 	case "history":
 		img.history()
 	case "import":
@@ -28,7 +30,7 @@ func (img *Images) runCommand(cmd string) { //nolint:cyclop
 	case "push":
 		img.cpush()
 	case "rm":
-		img.rm()
+		img.rm(false)
 	case "save":
 		img.csave()
 	case "search/pull":
@@ -272,7 +274,7 @@ func (img *Images) push() {
 	go push()
 }
 
-func (img *Images) rm() {
+func (img *Images) rm(force bool) {
 	imageID, imageName := img.getSelectedItem()
 	if imageID == "" {
 		img.displayError("", errNoImageToRemove)
@@ -280,8 +282,14 @@ func (img *Images) rm() {
 		return
 	}
 
-	img.confirmDialog.SetTitle("podman image remove")
-	img.confirmData = "rm"
+	if force {
+		img.confirmDialog.SetTitle("podman image force remove")
+		img.confirmData = utils.ForceRemoveCommandLabel
+	} else {
+		img.confirmDialog.SetTitle("podman image remove")
+		img.confirmData = "rm"
+	}
+
 	bgColor := style.GetColorHex(style.DialogBorderColor)
 	fgColor := style.GetColorHex(style.PageHeaderFgColor)
 	imageItem := fmt.Sprintf("[%s:%s:b]IMAGE ID:[:-:-] %s (%s)", fgColor, bgColor, imageID, imageName)
@@ -291,13 +299,13 @@ func (img *Images) rm() {
 	img.confirmDialog.Display()
 }
 
-func (img *Images) remove() {
+func (img *Images) remove(force bool) {
 	imageID, imageName := img.getSelectedItem()
 	img.progressDialog.SetTitle("image remove in progress")
 	img.progressDialog.Display()
 
 	remove := func() {
-		data, err := images.Remove(imageID)
+		data, err := images.Remove(imageID, force)
 
 		img.progressDialog.Hide()
 

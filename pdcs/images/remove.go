@@ -8,8 +8,8 @@ import (
 )
 
 // Remove removes the specified image ID.
-func Remove(id string) ([]string, error) {
-	log.Debug().Msgf("pdcs: podman image rm %s", id)
+func Remove(id string, force bool) ([]string, error) {
+	log.Debug().Msgf("pdcs: podman image rm %s force=%v", id, force)
 
 	var report []string
 
@@ -20,7 +20,10 @@ func Remove(id string) ([]string, error) {
 		return report, err
 	}
 
-	response, errs := images.Remove(conn, ids, new(images.RemoveOptions))
+	opts := new(images.RemoveOptions)
+	opts.Force = &force
+
+	response, errs := images.Remove(conn, ids, opts)
 	if len(errs) > 0 {
 		return report, errorhandling.JoinErrors(errs)
 	}
