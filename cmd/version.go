@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	appVersion = "2.1.0-dev"
+	appVersion = "2.2.0-dev"
 )
 
 // versionCmd represents the version command.
