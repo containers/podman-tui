@@ -42,8 +42,8 @@ jobs:
     enable_net: true
     packages: [podman-tui-fedora]
     targets:
-      - fedora-all-x86_64
-      - fedora-all-aarch64
+      - fedora-44-x86_64
+      - fedora-44-aarch64
 
   - job: copr_build
     trigger: pull_request
@@ -52,8 +52,6 @@ jobs:
     targets:
       - epel-9-x86_64
       - epel-9-aarch64
-      - epel-10-x86_64
-      - epel-10-aarch64
 
   - job: propose_downstream
     trigger: release
@@ -61,9 +59,8 @@ jobs:
     packages:
       - podman-tui-fedora
     dist_git_branches: &build_targets
-      - fedora-all
+      - f44
       - epel-9
-      - epel-10
 
   - job: koji_build
     trigger: commit
