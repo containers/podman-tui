@@ -50,6 +50,7 @@ BuildRequires: glibc-static
 BuildRequires: git-core
 BuildRequires: go-rpm-macros
 BuildRequires: make
+BuildRequires: sqlite-devel
 
 %if 0%{?fedora} >= 35
 BuildRequires: shadow-utils-subid-devel
@@ -74,10 +75,7 @@ BuildRequires: shadow-utils-subid-devel
 export GOFLAGS="-mod=vendor"
 %endif
 
-export BUILDTAGS="exclude_graphdriver_devicemapper exclude_graphdriver_btrfs btrfs_noversion containers_image_openpgp remote"
-%if 0%{?rhel}
-export BUILDTAGS="$BUILDTAGS libtrust_openssl"
-%endif
+export BUILDTAGS="exclude_graphdriver_devicemapper exclude_graphdriver_btrfs btrfs_noversion containers_image_openpgp libsqlite3 remote"
 
 export CGO_LDFLAGS="${CGO_LDFLAGS} -Wl,--allow-multiple-definition"
 %gobuild -o %{gobuilddir}/bin/%{goname} %{goipath}
