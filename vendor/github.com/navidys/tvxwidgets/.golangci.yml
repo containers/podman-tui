@@ -17,6 +17,7 @@ linters:
     - depguard
     - wsl
     - gomodguard
+    - exhaustruct_v5
   settings:
     errcheck:
       check-blank: false
