@@ -27,7 +27,7 @@ func (nets *Networks) InputHandler() func(event *tcell.EventKey, setFocus func(p
 		// table handlers
 		if nets.table.HasFocus() { //nolint:nestif
 			nets.selectedID, _ = nets.getSelectedItem()
-			if event.Rune() == utils.CommandMenuKey.Rune() {
+			if utils.CommandMenuKey.MatchesLetter(event) {
 				if nets.cmdDialog.GetCommandCount() <= 1 {
 					return
 				}
@@ -39,7 +39,7 @@ func (nets *Networks) InputHandler() func(event *tcell.EventKey, setFocus func(p
 			}
 
 			// display sort menu
-			if event.Rune() == utils.SortMenuKey.Rune() {
+			if utils.SortMenuKey.MatchesLetter(event) {
 				nets.sortDialog.Display()
 				setFocus(nets)
 

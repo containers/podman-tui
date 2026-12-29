@@ -75,7 +75,7 @@ func (pods *Pods) InputHandler() func(event *tcell.EventKey, setFocus func(p tvi
 		// table handlers
 		if pods.table.HasFocus() { //nolint:nestif
 			pods.selectedID, _ = pods.getSelectedItem()
-			if event.Rune() == utils.CommandMenuKey.Rune() {
+			if utils.CommandMenuKey.MatchesLetter(event) {
 				if pods.cmdDialog.GetCommandCount() <= 1 {
 					return
 				}
@@ -87,7 +87,7 @@ func (pods *Pods) InputHandler() func(event *tcell.EventKey, setFocus func(p tvi
 			}
 
 			// display sort menu
-			if event.Rune() == utils.SortMenuKey.Rune() {
+			if utils.SortMenuKey.MatchesLetter(event) {
 				pods.sortDialog.Display()
 				setFocus(pods)
 

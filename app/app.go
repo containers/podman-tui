@@ -193,17 +193,22 @@ func (app *App) Run() error { //nolint:cyclop
 			event = utils.ParseKeyEventKey(event)
 
 			// previous and next screen keys
-			switch event.Rune() {
-			case utils.NextScreenKey.Rune():
+			switch {
+			case utils.NextScreenKey.MatchesLetter(event):
 				// next screen
 				app.switchToNextScreen()
 
 				return nil
 
-			case utils.PreviousScreenKey.Rune():
+			case utils.PreviousScreenKey.MatchesLetter(event):
 				// previous screen
 				app.switchToPreviousScreen()
 
+				return nil
+			}
+
+			// Prevent tview tables from handling former Vim shortcuts after a rebind.
+			if utils.UnboundNavigationKey(event) {
 				return nil
 			}
 
@@ -257,6 +262,13 @@ func (app *App) Run() error { //nolint:cyclop
 
 				return nil
 			}
+		}
+
+		// tview exits on an unchanged Ctrl+C event. Forward a copy so dialogs
+		// and attached terminals can still receive it when exit is rebound.
+		if event.Key() == tcell.KeyCtrlC {
+			cloned := *event
+			event = &cloned
 		}
 
 		// if connection is not OK do not display command dialog

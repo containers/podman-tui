@@ -125,7 +125,7 @@ func (cnt *Containers) InputHandler() func(event *tcell.EventKey, setFocus func(
 		if cnt.table.HasFocus() { //nolint:nestif
 			cnt.selectedID, cnt.selectedName = cnt.getSelectedItem()
 			// display command menu
-			if event.Rune() == utils.CommandMenuKey.Rune() {
+			if utils.CommandMenuKey.MatchesLetter(event) {
 				if cnt.cmdDialog.GetCommandCount() <= 1 {
 					return
 				}
@@ -137,7 +137,7 @@ func (cnt *Containers) InputHandler() func(event *tcell.EventKey, setFocus func(
 			}
 
 			// display sort menu
-			if event.Rune() == utils.SortMenuKey.Rune() {
+			if utils.SortMenuKey.MatchesLetter(event) {
 				cnt.sortDialog.Display()
 				setFocus(cnt)
 

@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/containers/podman-tui/app"
+	"github.com/containers/podman-tui/config"
 	"github.com/containers/podman-tui/ui/style"
+	"github.com/containers/podman-tui/ui/utils"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/sirupsen/logrus"
@@ -70,6 +72,17 @@ func run(cmd *cobra.Command, args []string) error { //nolint:cyclop
 	log.Logger = log.Output(zerolog.ConsoleWriter{Out: logOutput, TimeFormat: time.RFC3339})
 
 	log.Info().Msg(runLog)
+
+	bindings, err := config.Keybindings()
+	if err != nil {
+		return err
+	}
+
+	err = utils.ApplyKeybindings(bindings)
+	if err != nil {
+		return fmt.Errorf("config.toml [keybindings]: %w", err)
+	}
+
 	// check if CONTAINER_PASSPHRASE environment variable is set and not empty
 	// otherwise set with value dummy value
 	// its required since podman/pkg/podman is using terminal package
