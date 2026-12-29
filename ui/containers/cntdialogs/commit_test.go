@@ -3,44 +3,29 @@ package cntdialogs
 import (
 	"fmt"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 	"go.podman.io/buildah/define"
 )
 
-var _ = Describe("container commit", Ordered, func() {
-	var containerCommitApp *tview.Application
-	var containerCommitScreen tcell.SimulationScreen
+var _ = Describe("container commit", func() {
+	var ui *dialogtest.UI
 	var commitDialog *ContainerCommitDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		containerCommitApp = tview.NewApplication()
+	BeforeEach(func() {
 		commitDialog = NewContainerCommitDialog()
-		containerCommitScreen = tcell.NewSimulationScreen("UTF-8")
-		err := containerCommitScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := containerCommitApp.SetScreen(containerCommitScreen).SetRoot(commitDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		commitDialog.Display()
+		ui = dialogtest.New(commitDialog)
 	})
 
 	It("display", func() {
-		commitDialog.Display()
 		Expect(commitDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		containerCommitApp.SetFocus(commitDialog)
+		ui.Focus(commitDialog)
 		Expect(commitDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -57,14 +42,12 @@ var _ = Describe("container commit", Ordered, func() {
 			commitDialog.Hide()
 		}
 		commitDialog.Hide()
-		containerCommitApp.Draw()
+		ui.Draw()
 		commitDialog.SetCancelFunc(cancelFunc)
 		commitDialog.Display()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog.form)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog.form)
+		ui.Press(tcell.KeyEnter)
 		Expect(commitDialog.IsDisplay()).To(Equal(false))
 	})
 
@@ -75,16 +58,13 @@ var _ = Describe("container commit", Ordered, func() {
 			commitButton = commitButtonWants
 		}
 		commitDialog.Hide()
-		containerCommitApp.Draw()
+		ui.Draw()
 		commitDialog.SetCommitFunc(commitFunc)
 		commitDialog.Display()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog.form)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog.form)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(commitButton).To(Equal(commitButtonWants))
 	})
 
@@ -130,64 +110,44 @@ var _ = Describe("container commit", Ordered, func() {
 		}
 
 		commitDialog.Hide()
-		containerCommitApp.Draw()
+		ui.Draw()
 		commitDialog.Display()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
 		// image input field
-		containerCommitApp.QueueEvent(tcell.NewEventKey(256, 97, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Type("a")
 		// author input field
 		commitDialog.setFocusElement()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(256, 98, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
+		ui.Type("b")
 		// change input field
 		commitDialog.setFocusElement()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(256, 99, tcell.ModNone))
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(256, 32, tcell.ModNone)) // space
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(256, 100, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
+		ui.Type("c d")
 		// format dropdown
 		commitDialog.setFocusElement()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
+		ui.Press(tcell.KeyEnter)
+		ui.Press(tcell.KeyDown)
+		ui.Press(tcell.KeyEnter)
 		// squash checkbox
 		commitDialog.setFocusElement()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
+		ui.Press(tcell.KeyEnter)
 		// pause checkbox
 		commitDialog.setFocusElement()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
+		ui.Press(tcell.KeyEnter)
 		// message input field
 		commitDialog.setFocusElement()
-		containerCommitApp.Draw()
-		containerCommitApp.SetFocus(commitDialog)
-		containerCommitApp.Draw()
-		containerCommitApp.QueueEvent(tcell.NewEventKey(256, 101, tcell.ModNone))
-		containerCommitApp.Draw()
+		ui.Draw()
+		ui.Focus(commitDialog)
+		ui.Type("e")
 
 		// get and check commit options
 		commitOpts := commitDialog.GetContainerCommitOptions()
@@ -202,9 +162,4 @@ var _ = Describe("container commit", Ordered, func() {
 		Expect(commitOpts.Message).To(Equal(opts.Message))
 
 	})
-
-	AfterAll(func() {
-		containerCommitApp.Stop()
-	})
-
 })

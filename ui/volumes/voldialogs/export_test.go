@@ -1,39 +1,23 @@
 package voldialogs
 
 import (
-	"github.com/containers/podman-tui/ui/utils"
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("volume export", Ordered, func() {
-	var volExportDialogApp *tview.Application
-	var volExportDialogScreen tcell.SimulationScreen
+var _ = Describe("volume export", func() {
+	var ui *dialogtest.UI
 	var volExportDialog *VolumeExportDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		volExportDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		volExportDialog = NewVolumeExportDialog()
-		volExportDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := volExportDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := volExportDialogApp.SetScreen(volExportDialogScreen).SetRoot(volExportDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		volExportDialog.Display()
+		ui = dialogtest.New(volExportDialog)
 	})
 
 	It("display", func() {
-		volExportDialog.Display()
 		Expect(volExportDialog.IsDisplay()).To(Equal(true))
 		Expect(volExportDialog.focusElement).To(Equal(volumeExportOutputFieldFocus))
 	})
@@ -54,11 +38,8 @@ var _ = Describe("volume export", Ordered, func() {
 
 		volExportDialog.SetCancelFunc(cancelFunc)
 		volExportDialog.focusElement = volumeExportFormFieldFocus
-		volExportDialogApp.SetFocus(volExportDialog)
-		volExportDialogApp.Draw()
-		volExportDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		volExportDialogApp.Draw()
-		volExportDialogApp.Draw()
+		ui.Focus(volExportDialog)
+		ui.Press(tcell.KeyEnter)
 
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
@@ -72,11 +53,9 @@ var _ = Describe("volume export", Ordered, func() {
 
 		volExportDialog.SetExportFunc(exportFunc)
 		volExportDialog.focusElement = volumeExportFormFieldFocus
-		volExportDialogApp.SetFocus(volExportDialog)
-		volExportDialogApp.Draw()
-		volExportDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		volExportDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		volExportDialogApp.Draw()
+		ui.Focus(volExportDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 
 		Expect(exportAction).To(Equal(exportWants))
 	})
@@ -85,15 +64,9 @@ var _ = Describe("volume export", Ordered, func() {
 		output := "output.tar"
 		volExportDialog.Hide()
 		volExportDialog.Display()
-		volExportDialogApp.SetFocus(volExportDialog)
-		volExportDialogApp.Draw()
+		ui.Focus(volExportDialog)
 
-		outputEvents := utils.StringToEventKey(output)
-		for i := 0; i < len(outputEvents); i++ {
-			volExportDialogApp.QueueEvent(outputEvents[i])
-			volExportDialogApp.SetFocus(volExportDialog)
-			volExportDialogApp.Draw()
-		}
+		ui.Type(output)
 
 		exportOutput := volExportDialog.VolumeExportOutput()
 
@@ -104,9 +77,4 @@ var _ = Describe("volume export", Ordered, func() {
 		volExportDialog.Hide()
 		Expect(volExportDialog.IsDisplay()).To(Equal(false))
 	})
-
-	AfterAll(func() {
-		volExportDialogApp.Stop()
-	})
-
 })

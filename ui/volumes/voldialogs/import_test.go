@@ -1,39 +1,23 @@
 package voldialogs
 
 import (
-	"github.com/containers/podman-tui/ui/utils"
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("volume import", Ordered, func() {
-	var volImportDialogApp *tview.Application
-	var volImportDialogScreen tcell.SimulationScreen
+var _ = Describe("volume import", func() {
+	var ui *dialogtest.UI
 	var volImportDialog *VolumeImportDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		volImportDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		volImportDialog = NewVolumeImportDialog()
-		volImportDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := volImportDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := volImportDialogApp.SetScreen(volImportDialogScreen).SetRoot(volImportDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		volImportDialog.Display()
+		ui = dialogtest.New(volImportDialog)
 	})
 
 	It("display", func() {
-		volImportDialog.Display()
 		Expect(volImportDialog.IsDisplay()).To(Equal(true))
 		Expect(volImportDialog.focusElement).To(Equal(volumeImportSourceFieldFocus))
 	})
@@ -58,11 +42,8 @@ var _ = Describe("volume import", Ordered, func() {
 
 		volImportDialog.SetCancelFunc(cancelFunc)
 		volImportDialog.focusElement = volumeImportFormFieldFocus
-		volImportDialogApp.SetFocus(volImportDialog)
-		volImportDialogApp.Draw()
-		volImportDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		volImportDialogApp.Draw()
-		volImportDialogApp.Draw()
+		ui.Focus(volImportDialog)
+		ui.Press(tcell.KeyEnter)
 
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
@@ -76,11 +57,9 @@ var _ = Describe("volume import", Ordered, func() {
 
 		volImportDialog.SetImportFunc(importFunc)
 		volImportDialog.focusElement = volumeImportFormFieldFocus
-		volImportDialogApp.SetFocus(volImportDialog)
-		volImportDialogApp.Draw()
-		volImportDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		volImportDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		volImportDialogApp.Draw()
+		ui.Focus(volImportDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 
 		Expect(importAction).To(Equal(importWants))
 	})
@@ -89,15 +68,9 @@ var _ = Describe("volume import", Ordered, func() {
 		source := "source.tar"
 		volImportDialog.Hide()
 		volImportDialog.Display()
-		volImportDialogApp.SetFocus(volImportDialog)
-		volImportDialogApp.Draw()
+		ui.Focus(volImportDialog)
 
-		outputEvents := utils.StringToEventKey(source)
-		for i := 0; i < len(outputEvents); i++ {
-			volImportDialogApp.QueueEvent(outputEvents[i])
-			volImportDialogApp.SetFocus(volImportDialog)
-			volImportDialogApp.Draw()
-		}
+		ui.Type(source)
 
 		importSource := volImportDialog.VolumeImportSource()
 
@@ -108,9 +81,4 @@ var _ = Describe("volume import", Ordered, func() {
 		volImportDialog.Hide()
 		Expect(volImportDialog.IsDisplay()).To(Equal(false))
 	})
-
-	AfterAll(func() {
-		volImportDialogApp.Stop()
-	})
-
 })

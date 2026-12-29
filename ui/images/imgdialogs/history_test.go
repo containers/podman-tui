@@ -1,47 +1,28 @@
 package imgdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("image history", Ordered, func() {
-	var historyDialogApp *tview.Application
-	var historyDialogScreen tcell.SimulationScreen
+var _ = Describe("image history", func() {
+	var ui *dialogtest.UI
 	var historyDialog *ImageHistoryDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		historyDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		historyDialog = NewImageHistoryDialog()
-		historyDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := historyDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := historyDialogApp.SetScreen(historyDialogScreen).SetRoot(historyDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		historyDialog.Display()
+		ui = dialogtest.New(historyDialog)
 	})
 
 	It("display", func() {
-		historyDialog.Display()
-		historyDialogApp.Draw()
 		Expect(historyDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		historyDialogApp.SetFocus(historyDialog)
-		historyDialogApp.Draw()
+		ui.Focus(historyDialog)
 		Expect(historyDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -54,20 +35,14 @@ var _ = Describe("image history", Ordered, func() {
 		}
 
 		historyDialog.SetCancelFunc(cancelFunc)
-		historyDialogApp.Draw()
-		historyDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		historyDialogApp.Draw()
-		historyDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		historyDialogApp.Draw()
+		ui.Draw()
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelWants).To(Equal(cancelAction))
 	})
 
 	It("hide", func() {
 		historyDialog.Hide()
 		Expect(historyDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		historyDialogApp.Stop()
 	})
 })

@@ -5,39 +5,23 @@ import (
 	"strings"
 
 	"github.com/containers/podman-tui/pdcs/networks"
-	"github.com/containers/podman-tui/ui/utils"
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("network create", Ordered, func() {
-	var netCreateDialogApp *tview.Application
-	var netCreateDialogScreen tcell.SimulationScreen
+var _ = Describe("network create", func() {
+	var ui *dialogtest.UI
 	var netCreateDialog *NetworkCreateDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		netCreateDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		netCreateDialog = NewNetworkCreateDialog()
-		netCreateDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := netCreateDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := netCreateDialogApp.SetScreen(netCreateDialogScreen).SetRoot(netCreateDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		netCreateDialog.Display()
+		ui = dialogtest.New(netCreateDialog)
 	})
 
 	It("display", func() {
-		netCreateDialog.Display()
 		Expect(netCreateDialog.IsDisplay()).To(Equal(true))
 		Expect(netCreateDialog.focusElement).To(Equal(categoryPagesFocus))
 	})
@@ -69,7 +53,7 @@ var _ = Describe("network create", Ordered, func() {
 	})
 
 	It("set focus", func() {
-		netCreateDialogApp.SetFocus(netCreateDialog)
+		ui.Focus(netCreateDialog)
 		Expect(netCreateDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -81,10 +65,8 @@ var _ = Describe("network create", Ordered, func() {
 		}
 		netCreateDialog.SetCancelFunc(cancelFunc)
 		netCreateDialog.focusElement = formFocus
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -96,44 +78,37 @@ var _ = Describe("network create", Ordered, func() {
 		}
 		netCreateDialog.SetCreateFunc(cancelFunc)
 		netCreateDialog.focusElement = formFocus
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(createAction).To(Equal(createWants))
 	})
 
 	It("hide", func() {
 		netCreateDialog.Hide()
+		ui.Draw()
 		Expect(netCreateDialog.IsDisplay()).To(Equal(false))
 	})
 
 	It("basic info page next focus", func() {
 		netCreateDialog.focusElement = networkNameFieldFocus
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setBasicInfoPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkLabelFieldFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setBasicInfoPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkInternalCheckBoxFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setBasicInfoPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkDriverFieldFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setBasicInfoPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkDriverOptionsFieldFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setBasicInfoPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(formFocus))
 
@@ -142,29 +117,24 @@ var _ = Describe("network create", Ordered, func() {
 	It("ip settings page next focus", func() {
 		netCreateDialog.setActiveCategory(ipSettingsPageIndex)
 		netCreateDialog.focusElement = networkIPv6CheckBoxFocus
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setIPSettingsPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkGatewatFieldFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setIPSettingsPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkIPRangeFieldFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setIPSettingsPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkSubnetFieldFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setIPSettingsPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(networkDisableDNSCheckBoxFocus))
 
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setIPSettingsPageNextFocus()
 		Expect(netCreateDialog.focusElement).To(Equal(formFocus))
 
@@ -173,9 +143,8 @@ var _ = Describe("network create", Ordered, func() {
 	It("next category", func() {
 		netCreateDialog.Hide()
 		netCreateDialog.Display()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.nextCategory()
 		Expect(netCreateDialog.activePageIndex).To(Equal(ipSettingsPageIndex))
 		netCreateDialog.nextCategory()
@@ -185,9 +154,8 @@ var _ = Describe("network create", Ordered, func() {
 	It("previous category", func() {
 		netCreateDialog.Hide()
 		netCreateDialog.Display()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.previousCategory()
 		Expect(netCreateDialog.activePageIndex).To(Equal(ipSettingsPageIndex))
 		netCreateDialog.previousCategory()
@@ -219,119 +187,67 @@ var _ = Describe("network create", Ordered, func() {
 		// set network name
 		netCreateDialog.Hide()
 		netCreateDialog.Display()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netNameEvents := utils.StringToEventKey(netName)
-		for i := 0; i < len(netNameEvents); i++ {
-			netCreateDialogApp.QueueEvent(netNameEvents[i])
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
-		}
+		ui.Focus(netCreateDialog)
+		ui.Type(netName)
 
 		// set network labels
 		netCreateDialog.setBasicInfoPageNextFocus()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netLabelEvents := utils.StringToEventKey(netLabelStr)
-		for i := 0; i < len(netLabelEvents); i++ {
-			netCreateDialogApp.QueueEvent(netLabelEvents[i])
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
-		}
+		ui.Focus(netCreateDialog)
+		ui.Type(netLabelStr)
 
 		// set internal
 		netCreateDialog.setBasicInfoPageNextFocus()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 		if netInternal {
-			netCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
+			ui.Press(tcell.KeyEnter)
+			ui.Focus(netCreateDialog)
 		}
 
 		// set network options
 		netCreateDialog.setBasicInfoPageNextFocus()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netCreateDialog)
 		netCreateDialog.setBasicInfoPageNextFocus()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netOptionEvents := utils.StringToEventKey(netOptionStr)
-		for i := 0; i < len(netOptionStr); i++ {
-			netCreateDialogApp.QueueEvent(netOptionEvents[i])
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
-		}
+		ui.Draw()
+		ui.Focus(netCreateDialog)
+		ui.Type(netOptionStr)
 
 		// switch to ip settings page
 		netCreateDialog.nextCategory()
 		netCreateDialog.focusElement = networkIPv6CheckBoxFocus
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Focus(netCreateDialog)
 
 		// set IPv6
 		if ipv6 {
-			netCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
+			ui.Press(tcell.KeyEnter)
+			ui.Focus(netCreateDialog)
 		}
 
 		// set gateway
 		netCreateDialog.setIPSettingsPageNextFocus()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netGatwayEvents := utils.StringToEventKey(gateway)
-		for i := 0; i < len(netGatwayEvents); i++ {
-			netCreateDialogApp.QueueEvent(netGatwayEvents[i])
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
-		}
+		ui.Draw()
+		ui.Focus(netCreateDialog)
+		ui.Type(gateway)
 
 		// set ip range
 		netCreateDialog.setIPSettingsPageNextFocus()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netIPRangeEvents := utils.StringToEventKey(iprange)
-		for i := 0; i < len(netIPRangeEvents); i++ {
-			netCreateDialogApp.QueueEvent(netIPRangeEvents[i])
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
-		}
+		ui.Draw()
+		ui.Focus(netCreateDialog)
+		ui.Type(iprange)
 
 		// set sebnet
 		netCreateDialog.setIPSettingsPageNextFocus()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
-		netSubnetEvents := utils.StringToEventKey(subnet)
-		for i := 0; i < len(netSubnetEvents); i++ {
-			netCreateDialogApp.QueueEvent(netSubnetEvents[i])
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
-		}
+		ui.Draw()
+		ui.Focus(netCreateDialog)
+		ui.Type(subnet)
 
 		// set disable DNS
 		netCreateDialog.setIPSettingsPageNextFocus()
-		netCreateDialogApp.Draw()
-		netCreateDialogApp.SetFocus(netCreateDialog)
-		netCreateDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netCreateDialog)
 		if disableDNS {
-			netCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-			netCreateDialogApp.Draw()
-			netCreateDialogApp.SetFocus(netCreateDialog)
-			netCreateDialogApp.Draw()
+			ui.Press(tcell.KeyEnter)
+			ui.Focus(netCreateDialog)
 		}
 
 		networkCreateOptions := netCreateDialog.NetworkCreateOptions()
@@ -351,9 +267,4 @@ var _ = Describe("network create", Ordered, func() {
 		Expect(networkCreateOptions.Subnets[0]).To(Equal(subnet))
 		Expect(networkCreateOptions.DisableDNS).To(Equal(disableDNS))
 	})
-
-	AfterAll(func() {
-		netCreateDialogApp.Stop()
-	})
-
 })

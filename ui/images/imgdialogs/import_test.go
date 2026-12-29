@@ -1,48 +1,29 @@
 package imgdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("image import", Ordered, func() {
-	var importDialogApp *tview.Application
-	var importDialogScreen tcell.SimulationScreen
+var _ = Describe("image import", func() {
+	var ui *dialogtest.UI
 	var importDialog *ImageImportDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		importDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		importDialog = NewImageImportDialog()
-		importDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := importDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := importDialogApp.SetScreen(importDialogScreen).SetRoot(importDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		importDialog.Display()
+		ui = dialogtest.New(importDialog)
 	})
 
 	It("display", func() {
-		importDialog.Display()
-		importDialogApp.Draw()
 		Expect(importDialog.IsDisplay()).To(Equal(true))
 		Expect(importDialog.focusElement).To(Equal(imageImportPathFocus))
 	})
 
 	It("set focus", func() {
-		importDialogApp.SetFocus(importDialog)
-		importDialogApp.Draw()
+		ui.Focus(importDialog)
 		Expect(importDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -54,10 +35,8 @@ var _ = Describe("image import", Ordered, func() {
 		}
 		importDialog.SetCancelFunc(cancelFunc)
 		importDialog.focusElement = imageImportFormFocus
-		importDialogApp.SetFocus(importDialog)
-		importDialogApp.Draw()
-		importDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		importDialogApp.Draw()
+		ui.Focus(importDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -69,21 +48,16 @@ var _ = Describe("image import", Ordered, func() {
 		}
 		importDialog.SetImportFunc(importFunc)
 		importDialog.focusElement = imageImportFormFocus
-		importDialogApp.SetFocus(importDialog)
-		importDialogApp.Draw()
-		importDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTAB, 0, tcell.ModNone))
-		importDialogApp.Draw()
-		importDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		importDialogApp.Draw()
+		ui.Focus(importDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(importAction).To(Equal(importWants))
 	})
 
 	It("import options", func() {
 		importDialog.focusElement = imageImportPathFocus
-		importDialogApp.SetFocus(importDialog)
-		importDialogApp.Draw()
-		importDialogApp.QueueEvent(tcell.NewEventKey(256, 99, tcell.ModNone)) // (256,99,0) c character
-		importDialogApp.Draw()
+		ui.Focus(importDialog)
+		ui.Type("c")
 
 		opts, err := importDialog.ImageImportOptions()
 		Expect(err).To(BeNil())
@@ -93,9 +67,5 @@ var _ = Describe("image import", Ordered, func() {
 	It("hide", func() {
 		importDialog.Hide()
 		Expect(importDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		importDialogApp.Stop()
 	})
 })

@@ -3,43 +3,28 @@ package dialogs
 import (
 	"strings"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("confirm dialog", Ordered, func() {
-	var confirmDialogApp *tview.Application
-	var confirmDialogScreen tcell.SimulationScreen
+var _ = Describe("confirm dialog", func() {
 	var confirmDialog *ConfirmDialog
-	var runApp func()
+	var ui *dialogtest.UI
 
-	BeforeAll(func() {
-		confirmDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		confirmDialog = NewConfirmDialog()
-		confirmDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := confirmDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := confirmDialogApp.SetScreen(confirmDialogScreen).SetRoot(confirmDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		confirmDialog.Display()
+		ui = dialogtest.New(confirmDialog)
 	})
 
 	It("display", func() {
-		confirmDialog.Display()
 		Expect(confirmDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		confirmDialogApp.SetFocus(confirmDialog)
+		ui.Focus(confirmDialog)
 		Expect(confirmDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -56,6 +41,13 @@ var _ = Describe("confirm dialog", Ordered, func() {
 		Expect(confirmDialog.textview.GetText(true)).To(Equal(confirmMsgWants))
 	})
 
+	It("keeps long messages within the available height", func() {
+		confirmDialog.SetText(strings.Repeat("line\n", 20))
+		confirmDialog.SetRect(0, 0, 80, 16)
+		_, _, _, height := confirmDialog.Box.GetRect()
+		Expect(height).To(Equal(16 - 2*DialogPadding))
+	})
+
 	It("enter button selected", func() {
 		enterButton := "initial"
 		enterButtonWants := "enter selected"
@@ -63,10 +55,7 @@ var _ = Describe("confirm dialog", Ordered, func() {
 			enterButton = enterButtonWants
 		}
 		confirmDialog.SetSelectedFunc(enterFunc)
-		confirmDialog.Display()
-		confirmDialogApp.Draw()
-		confirmDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		confirmDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
 		Expect(enterButton).To(Equal(enterButtonWants))
 	})
 
@@ -77,26 +66,20 @@ var _ = Describe("confirm dialog", Ordered, func() {
 			cancelButton = cancelButtonWants
 		}
 		confirmDialog.SetCancelFunc(cancelFunc)
-		confirmDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
-		confirmDialogApp.Draw()
+		ui.Press(tcell.KeyEsc)
 		Expect(cancelButton).To(Equal(cancelButtonWants))
 		cancelButton = "initial"
 		confirmDialog.Display()
-		confirmDialogApp.Draw()
-		confirmDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		confirmDialogApp.Draw()
-		confirmDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		confirmDialogApp.Draw()
+		ui.Draw()
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelButton).To(Equal(cancelButtonWants))
 	})
 
 	It("hide", func() {
+		confirmDialog.SetText("test message")
 		confirmDialog.Hide()
 		Expect(confirmDialog.IsDisplay()).To(Equal(false))
 		Expect(confirmDialog.message).To(Equal(""))
-	})
-
-	AfterAll(func() {
-		confirmDialogApp.Stop()
 	})
 })

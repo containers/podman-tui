@@ -1,48 +1,29 @@
 package imgdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("image build", Ordered, func() {
-	var buildDialogApp *tview.Application
-	var buildDialogScreen tcell.SimulationScreen
+var _ = Describe("image build", func() {
+	var ui *dialogtest.UI
 	var buildDialog *ImageBuildDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		buildDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		buildDialog = NewImageBuildDialog()
-		buildDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := buildDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := buildDialogApp.SetScreen(buildDialogScreen).SetRoot(buildDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		buildDialog.Display()
+		ui = dialogtest.New(buildDialog)
 	})
 
 	It("display", func() {
-		buildDialog.Display()
-		buildDialogApp.Draw()
 		Expect(buildDialog.IsDisplay()).To(Equal(true))
 		Expect(buildDialog.focusElement).To(Equal(buildDialogContextDirectoryPathFieldFocus))
 	})
 
 	It("set focus", func() {
-		buildDialogApp.SetFocus(buildDialog)
-		buildDialogApp.Draw()
+		ui.Focus(buildDialog)
 		Expect(buildDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -54,10 +35,8 @@ var _ = Describe("image build", Ordered, func() {
 		}
 		buildDialog.SetCancelFunc(cancelFunc)
 		buildDialog.focusElement = buildDialogFormFocus
-		buildDialogApp.SetFocus(buildDialog)
-		buildDialogApp.Draw()
-		buildDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		buildDialogApp.Draw()
+		ui.Focus(buildDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -69,21 +48,16 @@ var _ = Describe("image build", Ordered, func() {
 		}
 		buildDialog.SetBuildFunc(buildFunc)
 		buildDialog.focusElement = buildDialogFormFocus
-		buildDialogApp.SetFocus(buildDialog)
-		buildDialogApp.Draw()
-		buildDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTAB, 0, tcell.ModNone))
-		buildDialogApp.Draw()
-		buildDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		buildDialogApp.Draw()
+		ui.Focus(buildDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(buildAction).To(Equal(buildWants))
 	})
 
 	It("build options", func() {
 		buildDialog.focusElement = buildDialogContextDirectoryPathFieldFocus
-		buildDialogApp.SetFocus(buildDialog)
-		buildDialogApp.Draw()
-		buildDialogApp.QueueEvent(tcell.NewEventKey(256, 99, tcell.ModNone)) // (256,99,0) c character
-		buildDialogApp.Draw()
+		ui.Focus(buildDialog)
+		ui.Type("c")
 
 		opts, err := buildDialog.ImageBuildOptions()
 		Expect(err).To(BeNil())
@@ -93,9 +67,5 @@ var _ = Describe("image build", Ordered, func() {
 	It("hide", func() {
 		buildDialog.Hide()
 		Expect(buildDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		buildDialogApp.Stop()
 	})
 })

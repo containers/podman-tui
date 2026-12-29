@@ -1,50 +1,31 @@
 package dialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("command dialog", Ordered, func() {
-	var cmdDialogApp *tview.Application
-	var cmdDialogScreen tcell.SimulationScreen
+var _ = Describe("command dialog", func() {
 	var cmdDialog *CommandDialog
-	var cmdTitle [][]string
-	var runApp func()
+	var ui *dialogtest.UI
 
-	BeforeAll(func() {
-		cmdTitle = [][]string{
+	BeforeEach(func() {
+		cmdDialog = NewCommandDialog([][]string{
 			{"cmd01", "cmd01 description"},
 			{"cmd02", "cmd02 description"},
-		}
-		cmdDialogApp = tview.NewApplication()
-		cmdDialog = NewCommandDialog(cmdTitle)
-
-		cmdDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := cmdDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := cmdDialogApp.SetScreen(cmdDialogScreen).SetRoot(cmdDialog, false).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		})
+		cmdDialog.Display()
+		ui = dialogtest.New(cmdDialog)
 	})
 
 	It("display", func() {
-		cmdDialog.Display()
 		Expect(cmdDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		cmdDialogApp.SetFocus(cmdDialog)
-		cmdDialogApp.Draw()
+		ui.Focus(cmdDialog)
 		hasFocus := cmdDialog.HasFocus()
 		Expect(hasFocus).To(Equal(true))
 	})
@@ -72,8 +53,7 @@ var _ = Describe("command dialog", Ordered, func() {
 	})
 
 	It("get selected item", func() {
-		cmdDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		cmdDialogApp.Draw()
+		ui.Press(tcell.KeyDown)
 		Expect(cmdDialog.GetSelectedItem()).To(Equal("cmd02"))
 	})
 
@@ -84,8 +64,7 @@ var _ = Describe("command dialog", Ordered, func() {
 			enterButton = enterButtonWants
 		}
 		cmdDialog.SetSelectedFunc(enterFunc)
-		cmdDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		cmdDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
 		Expect(enterButton).To(Equal(enterButtonWants))
 	})
 
@@ -96,20 +75,14 @@ var _ = Describe("command dialog", Ordered, func() {
 			cancelButton = cancelButtonWants
 		}
 		cmdDialog.SetCancelFunc(cancelFunc)
-		cmdDialogApp.SetFocus(cmdDialog.form)
-		cmdDialogApp.Draw()
-		cmdDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		cmdDialogApp.Draw()
+		ui.Focus(cmdDialog.form)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelButton).To(Equal(cancelButtonWants))
 	})
 
 	It("hide", func() {
 		cmdDialog.Hide()
 		Expect(cmdDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		cmdDialogApp.Stop()
 	})
 })
 

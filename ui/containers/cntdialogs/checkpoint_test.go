@@ -4,44 +4,29 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("container checkpoint", Ordered, func() {
-	var checkpointDialogApp *tview.Application
-	var checkpointDialogScreen tcell.SimulationScreen
+var _ = Describe("container checkpoint", func() {
+	var ui *dialogtest.UI
 	var checkpointDialog *ContainerCheckpointDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		checkpointDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		checkpointDialog = NewContainerCheckpointDialog()
-		checkpointDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := checkpointDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := checkpointDialogApp.SetScreen(checkpointDialogScreen).SetRoot(checkpointDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		checkpointDialog.Display()
+		ui = dialogtest.New(checkpointDialog)
 	})
 
 	It("display", func() {
-		checkpointDialog.Display()
 		Expect(checkpointDialog.IsDisplay()).To(Equal(true))
 		Expect(checkpointDialog.focusElement).To(Equal(cntCheckpointImageFocus))
 	})
 
 	It("set focus", func() {
-		checkpointDialogApp.SetFocus(checkpointDialog)
+		ui.Focus(checkpointDialog)
 		Expect(checkpointDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -61,10 +46,8 @@ var _ = Describe("container checkpoint", Ordered, func() {
 		}
 		checkpointDialog.SetCancelFunc(cancelFunc)
 		checkpointDialog.focusElement = cntCheckpointFormFocus
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -76,12 +59,9 @@ var _ = Describe("container checkpoint", Ordered, func() {
 		}
 		checkpointDialog.SetCheckpointFunc(cancelFunc)
 		checkpointDialog.focusElement = cntCheckpointFormFocus
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(checkpointAction).To(Equal(checkpointWants))
 	})
 
@@ -111,87 +91,67 @@ var _ = Describe("container checkpoint", Ordered, func() {
 		}
 
 		checkpointDialog.Hide()
-		checkpointDialogApp.Draw()
+		ui.Draw()
 		checkpointDialog.Display()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
 
 		// image
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(256, 97, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Type("a")
 
 		// export
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(256, 99, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Type("c")
 
 		// create file lock
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// ignore rootfs
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// tcp established
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// pre checkpoint
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// print stats
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// keep
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// leave running
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		// withPrevious
 		checkpointDialog.setFocusElement()
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.SetFocus(checkpointDialog)
-		checkpointDialogApp.Draw()
-		checkpointDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		checkpointDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(checkpointDialog)
+		ui.Press(tcell.KeyEnter)
 
 		checkpointOptions := checkpointDialog.GetCheckpointOptions()
 		Expect(checkpointOptions.CreateImage).To(Equal(opts.createImage))
@@ -210,9 +170,5 @@ var _ = Describe("container checkpoint", Ordered, func() {
 	It("hide", func() {
 		checkpointDialog.Hide()
 		Expect(checkpointDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		checkpointDialogApp.Stop()
 	})
 })

@@ -3,45 +3,30 @@ package netdialogs
 import (
 	"fmt"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 	"go.podman.io/podman/v6/pkg/domain/entities"
 )
 
-var _ = Describe("network disconnect", Ordered, func() {
-	var netDisconnectDialogApp *tview.Application
-	var netDisconnectDialogScreen tcell.SimulationScreen
+var _ = Describe("network disconnect", func() {
+	var ui *dialogtest.UI
 	var netDisconnectDialog *NetworkDisconnectDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		netDisconnectDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		netDisconnectDialog = NewNetworkDisconnectDialog()
-		netDisconnectDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := netDisconnectDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := netDisconnectDialogApp.SetScreen(netDisconnectDialogScreen).SetRoot(netDisconnectDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		netDisconnectDialog.Display()
+		ui = dialogtest.New(netDisconnectDialog)
 	})
 
 	It("display", func() {
-		netDisconnectDialog.Display()
 		Expect(netDisconnectDialog.IsDisplay()).To(Equal(true))
 		Expect(netDisconnectDialog.focusElement).To(Equal(netDisconnectContainerFocus))
 	})
 
 	It("set focus", func() {
-		netDisconnectDialogApp.SetFocus(netDisconnectDialog)
+		ui.Focus(netDisconnectDialog)
 		Expect(netDisconnectDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -53,10 +38,8 @@ var _ = Describe("network disconnect", Ordered, func() {
 		}
 		netDisconnectDialog.SetCancelFunc(cancelFunc)
 		netDisconnectDialog.focusElement = netConnectFormFocus
-		netDisconnectDialogApp.SetFocus(netDisconnectDialog)
-		netDisconnectDialogApp.Draw()
-		netDisconnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netDisconnectDialogApp.Draw()
+		ui.Focus(netDisconnectDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -68,12 +51,9 @@ var _ = Describe("network disconnect", Ordered, func() {
 		}
 		netDisconnectDialog.SetDisconnectFunc(cancelFunc)
 		netDisconnectDialog.focusElement = netConnectFormFocus
-		netDisconnectDialogApp.SetFocus(netDisconnectDialog)
-		netDisconnectDialogApp.Draw()
-		netDisconnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		netDisconnectDialogApp.Draw()
-		netDisconnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netDisconnectDialogApp.Draw()
+		ui.Focus(netDisconnectDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(disconnectWants).To(Equal(disconnectAction))
 	})
 
@@ -113,22 +93,18 @@ var _ = Describe("network disconnect", Ordered, func() {
 		})
 
 		netDisconnectDialog.Hide()
-		netDisconnectDialogApp.Draw()
+		ui.Draw()
 		netDisconnectDialog.SetContainers(containerList)
-		netDisconnectDialogApp.Draw()
+		ui.Draw()
 		netDisconnectDialog.SetNetworkInfo(netID, netName)
 		netDisconnectDialog.Display()
-		netDisconnectDialogApp.Draw()
-		netDisconnectDialogApp.SetFocus(netDisconnectDialog)
-		netDisconnectDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netDisconnectDialog)
 
 		// container
-		netDisconnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netDisconnectDialogApp.Draw()
-		netDisconnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		netDisconnectDialogApp.Draw()
-		netDisconnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netDisconnectDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
+		ui.Press(tcell.KeyDown)
+		ui.Press(tcell.KeyEnter)
 
 		networkName, containerID := netDisconnectDialog.GetDisconnectOptions()
 		Expect(containerID).To(Equal(containerList[1].ID[0:12]))
@@ -138,9 +114,5 @@ var _ = Describe("network disconnect", Ordered, func() {
 	It("hide", func() {
 		netDisconnectDialog.Hide()
 		Expect(netDisconnectDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		netDisconnectDialogApp.Stop()
 	})
 })

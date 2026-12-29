@@ -1,43 +1,28 @@
 package dialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("error dialog", Ordered, func() {
-	var errorDialogApp *tview.Application
-	var errorDialogScreen tcell.SimulationScreen
+var _ = Describe("error dialog", func() {
 	var errorDialog *ErrorDialog
-	var runApp func()
+	var ui *dialogtest.UI
 
-	BeforeAll(func() {
-		errorDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		errorDialog = NewErrorDialog()
-		errorDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := errorDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := errorDialogApp.SetScreen(errorDialogScreen).SetRoot(errorDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		errorDialog.Display()
+		ui = dialogtest.New(errorDialog)
 	})
 
 	It("display", func() {
-		errorDialog.Display()
 		Expect(errorDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		errorDialogApp.SetFocus(errorDialog)
+		ui.Focus(errorDialog)
 		Expect(errorDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -48,18 +33,14 @@ var _ = Describe("error dialog", Ordered, func() {
 			enterButton = enterButtonWants
 		}
 		errorDialog.SetDoneFunc(enterFunc)
-		errorDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		errorDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
 		Expect(enterButton).To(Equal(enterButtonWants))
 	})
 
 	It("hide", func() {
+		errorDialog.SetText("test error")
 		errorDialog.Hide()
 		Expect(errorDialog.IsDisplay()).To(Equal(false))
 		Expect(errorDialog.message).To(Equal(""))
-	})
-
-	AfterAll(func() {
-		errorDialogApp.Stop()
 	})
 })

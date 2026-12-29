@@ -3,44 +3,29 @@ package dialogs
 import (
 	"strings"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("message dialog", Ordered, func() {
-	var messageDialogApp *tview.Application
-	var messageDialogScreen tcell.SimulationScreen
+var _ = Describe("message dialog", func() {
 	var messageDialog *MessageDialog
-	var messageText string = "this is a test message"
-	var runApp func()
+	const messageText = "this is a test message"
+	var ui *dialogtest.UI
 
-	BeforeAll(func() {
-		messageDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		messageDialog = NewMessageDialog(messageText)
-		messageDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := messageDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := messageDialogApp.SetScreen(messageDialogScreen).SetRoot(messageDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		messageDialog.Display()
+		ui = dialogtest.New(messageDialog)
 	})
 
 	It("display", func() {
-		messageDialog.Display()
 		Expect(messageDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		messageDialogApp.SetFocus(messageDialog)
+		ui.Focus(messageDialog)
 		Expect(messageDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -52,6 +37,7 @@ var _ = Describe("message dialog", Ordered, func() {
 
 	It("set text", func() {
 		messageDialog.SetText(MessageContainerInfo, "ID (NAME)", messageText)
+		ui.Draw()
 		Expect(messageDialog.textview.GetText(true)).To(Equal(messageText))
 	})
 
@@ -81,18 +67,14 @@ var _ = Describe("message dialog", Ordered, func() {
 			cancelButton = cancelButtonWants
 		}
 		messageDialog.SetCancelFunc(cancelFunc)
-		messageDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
-		messageDialogApp.Draw()
+		ui.Press(tcell.KeyEsc)
 		Expect(cancelButton).To(Equal(cancelButtonWants))
 	})
 
 	It("hide", func() {
+		messageDialog.SetText(MessageContainerInfo, "ID (NAME)", messageText)
 		messageDialog.Hide()
 		Expect(messageDialog.IsDisplay()).To(Equal(false))
 		Expect(messageDialog.textview.GetText(true)).To(Equal(""))
-	})
-
-	AfterAll(func() {
-		messageDialogApp.Stop()
 	})
 })

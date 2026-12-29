@@ -4,31 +4,28 @@ import (
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("progress bar dialog", Ordered, func() {
-	var progressDialogApp *tview.Application
-	var progressDialogScreen tcell.SimulationScreen
+var _ = Describe("progress bar dialog", func() {
 	var progressDialog *ProgressDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		progressDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		progressDialog = NewProgressDialog()
-		progressDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := progressDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := progressDialogApp.SetScreen(progressDialogScreen).SetRoot(progressDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+	})
+
+	It("advances once per draw while visible", func() {
+		screen := tcell.NewSimulationScreen("UTF-8")
+		Expect(screen.Init()).To(Succeed())
+		DeferCleanup(screen.Fini)
+
+		progressDialog.SetRect(0, 0, 50, 20)
+		progressDialog.Display()
+		progressDialog.Draw(screen)
+		Expect(progressDialog.counterValue).To(Equal(1))
+
+		progressDialog.Hide()
+		progressDialog.Draw(screen)
+		Expect(progressDialog.counterValue).To(Equal(1))
 	})
 
 	It("display", func() {
@@ -38,7 +35,7 @@ var _ = Describe("progress bar dialog", Ordered, func() {
 	})
 
 	It("set focus", func() {
-		progressDialogApp.SetFocus(progressDialog.Box)
+		progressDialog.Box.Focus(nil)
 		Expect(progressDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -73,7 +70,7 @@ var _ = Describe("progress bar dialog", Ordered, func() {
 
 	It("progress value", func() {
 		maxValue := 10
-		progressDialog.counterValue = 0
+		progressDialog.Display()
 		progressDialog.tickStr(maxValue)
 		Expect(progressDialog.counterValue).To(Equal(1))
 		progressDialog.tickStr(maxValue)
@@ -85,11 +82,8 @@ var _ = Describe("progress bar dialog", Ordered, func() {
 	})
 
 	It("hide", func() {
+		progressDialog.Display()
 		progressDialog.Hide()
 		Expect(progressDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		progressDialogApp.Stop()
 	})
 })
