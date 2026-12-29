@@ -3,43 +3,28 @@ package imgdialogs
 import (
 	"fmt"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("image push", Ordered, func() {
-	var imagePushDialogApp *tview.Application
-	var imagePushDialogScreen tcell.SimulationScreen
+var _ = Describe("image push", func() {
+	var ui *dialogtest.UI
 	var imagePushDialog *ImagePushDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		imagePushDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		imagePushDialog = NewImagePushDialog()
-		imagePushDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := imagePushDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := imagePushDialogApp.SetScreen(imagePushDialogScreen).SetRoot(imagePushDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		imagePushDialog.Display()
+		ui = dialogtest.New(imagePushDialog)
 	})
 
 	It("display", func() {
-		imagePushDialog.Display()
 		Expect(imagePushDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		imagePushDialogApp.SetFocus(imagePushDialog)
+		ui.Focus(imagePushDialog)
 		Expect(imagePushDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -57,14 +42,12 @@ var _ = Describe("image push", Ordered, func() {
 			imagePushDialog.Hide()
 		}
 		imagePushDialog.Hide()
-		imagePushDialogApp.Draw()
+		ui.Draw()
 		imagePushDialog.SetCancelFunc(cancelFunc)
 		imagePushDialog.Display()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog.form)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog.form)
+		ui.Press(tcell.KeyEnter)
 		Expect(imagePushDialog.IsDisplay()).To(Equal(false))
 	})
 
@@ -75,16 +58,13 @@ var _ = Describe("image push", Ordered, func() {
 			pushButton = pushButtonWants
 		}
 		imagePushDialog.Hide()
-		imagePushDialogApp.Draw()
+		ui.Draw()
 		imagePushDialog.SetPushFunc(commitFunc)
 		imagePushDialog.Display()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog.form)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog.form)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(pushButton).To(Equal(pushButtonWants))
 	})
 
@@ -130,59 +110,43 @@ var _ = Describe("image push", Ordered, func() {
 		}
 
 		imagePushDialog.Hide()
-		imagePushDialogApp.Draw()
+		ui.Draw()
 		imagePushDialog.Display()
 		//  description field
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(256, 97, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Type("a")
 		// compress field
 		imagePushDialog.setFocusElement()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(256, 32, tcell.ModNone)) // space
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Type(" ")
 		// format dropdown
 		imagePushDialog.setFocusElement()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Press(tcell.KeyEnter)
+		ui.Press(tcell.KeyDown)
+		ui.Press(tcell.KeyEnter)
 		// skip TLS verify field
 		imagePushDialog.setFocusElement()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(256, 32, tcell.ModNone)) // space
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Type(" ")
 		// username field
 		imagePushDialog.setFocusElement()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(256, 99, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Type("c")
 		// password field
 		imagePushDialog.setFocusElement()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(256, 100, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Type("d")
 		// authfile field
 		imagePushDialog.setFocusElement()
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.SetFocus(imagePushDialog)
-		imagePushDialogApp.Draw()
-		imagePushDialogApp.QueueEvent(tcell.NewEventKey(256, 101, tcell.ModNone))
-		imagePushDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(imagePushDialog)
+		ui.Type("e")
 
 		// get and check push options
 		pushOptions := imagePushDialog.GetImagePushOptions()
@@ -193,9 +157,5 @@ var _ = Describe("image push", Ordered, func() {
 		Expect(pushOptions.Username).To(Equal(opts.Username))
 		Expect(pushOptions.Password).To(Equal(opts.Password))
 		Expect(pushOptions.AuthFile).To(Equal(opts.Authfile))
-	})
-
-	AfterAll(func() {
-		imagePushDialogApp.Stop()
 	})
 })

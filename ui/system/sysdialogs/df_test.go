@@ -1,47 +1,28 @@
 package sysdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("system df", Ordered, func() {
-	var dfDialogApp *tview.Application
-	var dfDialogScreen tcell.SimulationScreen
+var _ = Describe("system df", func() {
+	var ui *dialogtest.UI
 	var dfDialog *DfDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		dfDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		dfDialog = NewDfDialog()
-		dfDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := dfDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := dfDialogApp.SetScreen(dfDialogScreen).SetRoot(dfDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		dfDialog.Display()
+		ui = dialogtest.New(dfDialog)
 	})
 
 	It("display", func() {
-		dfDialog.Display()
-		dfDialogApp.Draw()
 		Expect(dfDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		dfDialogApp.SetFocus(dfDialog)
-		dfDialogApp.Draw()
+		ui.Focus(dfDialog)
 		Expect(dfDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -52,19 +33,13 @@ var _ = Describe("system df", Ordered, func() {
 			cancelAction = cancelWants
 		}
 		dfDialog.SetCancelFunc(cancelFunc)
-		dfDialogApp.SetFocus(dfDialog)
-		dfDialogApp.Draw()
-		dfDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		dfDialogApp.Draw()
+		ui.Focus(dfDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
 	It("hide", func() {
 		dfDialog.Hide()
 		Expect(dfDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		dfDialogApp.Stop()
 	})
 })

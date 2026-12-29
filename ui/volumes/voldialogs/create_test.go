@@ -3,39 +3,23 @@ package voldialogs
 import (
 	"fmt"
 
-	"github.com/containers/podman-tui/ui/utils"
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("volume create", Ordered, func() {
-	var volCreateDialogApp *tview.Application
-	var volCreateDialogScreen tcell.SimulationScreen
+var _ = Describe("volume create", func() {
+	var ui *dialogtest.UI
 	var volCreateDialog *VolumeCreateDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		volCreateDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		volCreateDialog = NewVolumeCreateDialog()
-		volCreateDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := volCreateDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := volCreateDialogApp.SetScreen(volCreateDialogScreen).SetRoot(volCreateDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		volCreateDialog.Display()
+		ui = dialogtest.New(volCreateDialog)
 	})
 
 	It("display", func() {
-		volCreateDialog.Display()
 		Expect(volCreateDialog.IsDisplay()).To(Equal(true))
 		Expect(volCreateDialog.focusElement).To(Equal(volumeCreateNameFieldFocus))
 	})
@@ -59,7 +43,7 @@ var _ = Describe("volume create", Ordered, func() {
 	})
 
 	It("set focus", func() {
-		volCreateDialogApp.SetFocus(volCreateDialog)
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -71,10 +55,8 @@ var _ = Describe("volume create", Ordered, func() {
 		}
 		volCreateDialog.SetCancelFunc(cancelFunc)
 		volCreateDialog.focusElement = volumeCreateFormFocus
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
-		volCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -86,11 +68,10 @@ var _ = Describe("volume create", Ordered, func() {
 		}
 
 		volCreateDialog.SetCreateFunc(createFunc)
-		volCreateDialogApp.SetFocus(volCreateDialog.form)
-		volCreateDialogApp.Draw()
-		volCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		volCreateDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		volCreateDialogApp.Draw()
+		volCreateDialog.focusElement = volumeCreateFormFocus
+		ui.Focus(volCreateDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 
 		Expect(createAction).To(Equal(createWants))
 	})
@@ -102,36 +83,30 @@ var _ = Describe("volume create", Ordered, func() {
 
 	It("next focus element", func() {
 		volCreateDialog.Hide()
-		volCreateDialogApp.Draw()
+		ui.Draw()
 		volCreateDialog.Display()
 
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.volumeNameField.HasFocus()).To(Equal(true))
 
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.volumeLabelField.HasFocus()).To(Equal(true))
 
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.volumeDriverField.HasFocus()).To(Equal(true))
 
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.volumeDriverOptionsField.HasFocus()).To(Equal(true))
 
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.volumeUIDField.HasFocus()).To(Equal(true))
 
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		Expect(volCreateDialog.volumeGIDField.HasFocus()).To(Equal(true))
 	})
 
@@ -155,71 +130,35 @@ var _ = Describe("volume create", Ordered, func() {
 		volOptionStr := fmt.Sprintf("%s=%s", volOption.key, volOption.value)
 
 		volCreateDialog.Hide()
-		volCreateDialogApp.Draw()
+		ui.Draw()
 		volCreateDialog.Display()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
+		ui.Focus(volCreateDialog)
 		// enter volume name
-		volNameEvents := utils.StringToEventKey(volName)
-		for i := 0; i < len(volNameEvents); i++ {
-			volCreateDialogApp.QueueEvent(volNameEvents[i])
-			volCreateDialogApp.SetFocus(volCreateDialog)
-			volCreateDialogApp.Draw()
-		}
+		ui.Type(volName)
 		// enter volume label
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
-		volLabelEvents := utils.StringToEventKey(volLabelStr)
-		for i := 0; i < len(volLabelEvents); i++ {
-			volCreateDialogApp.QueueEvent(volLabelEvents[i])
-			volCreateDialogApp.SetFocus(volCreateDialog)
-			volCreateDialogApp.Draw()
-		}
+		ui.Focus(volCreateDialog)
+		ui.Type(volLabelStr)
 
 		// enter volume driver
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
-		volDriverEvents := utils.StringToEventKey(volDriver)
-		for i := 0; i < len(volDriverEvents); i++ {
-			volCreateDialogApp.QueueEvent(volDriverEvents[i])
-			volCreateDialogApp.SetFocus(volCreateDialog)
-			volCreateDialogApp.Draw()
-		}
+		ui.Focus(volCreateDialog)
+		ui.Type(volDriver)
 
 		// enter volume options
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
-		volOptionEvents := utils.StringToEventKey(volOptionStr)
-		for i := 0; i < len(volOptionEvents); i++ {
-			volCreateDialogApp.QueueEvent(volOptionEvents[i])
-			volCreateDialogApp.SetFocus(volCreateDialog)
-			volCreateDialogApp.Draw()
-		}
+		ui.Focus(volCreateDialog)
+		ui.Type(volOptionStr)
 
 		// enter volume uid
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
-		volUIDEvent := utils.StringToEventKey(volUID)
-		for i := 0; i < len(volUIDEvent); i++ {
-			volCreateDialogApp.QueueEvent(volUIDEvent[i])
-			volCreateDialogApp.SetFocus(volCreateDialog)
-			volCreateDialogApp.Draw()
-		}
+		ui.Focus(volCreateDialog)
+		ui.Type(volUID)
 
 		// enter volume gid
 		volCreateDialog.nextFocus()
-		volCreateDialogApp.SetFocus(volCreateDialog)
-		volCreateDialogApp.Draw()
-		volGIDEvent := utils.StringToEventKey(volGID)
-		for i := 0; i < len(volGIDEvent); i++ {
-			volCreateDialogApp.QueueEvent(volGIDEvent[i])
-			volCreateDialogApp.SetFocus(volCreateDialog)
-			volCreateDialogApp.Draw()
-		}
+		ui.Focus(volCreateDialog)
+		ui.Type(volGID)
 
 		volCreateOptions, err := volCreateDialog.VolumeCreateOptions()
 		Expect(err).To(BeNil())
@@ -231,9 +170,4 @@ var _ = Describe("volume create", Ordered, func() {
 		Expect(volOptionValue).To(Equal(volOption.value))
 
 	})
-
-	AfterAll(func() {
-		volCreateDialogApp.Stop()
-	})
-
 })

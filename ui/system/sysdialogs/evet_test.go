@@ -1,48 +1,29 @@
 package sysdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("system event", Ordered, func() {
-	var eventDialogApp *tview.Application
-	var eventDialogScreen tcell.SimulationScreen
+var _ = Describe("system event", func() {
+	var ui *dialogtest.UI
 	var eventDialog *EventsDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		eventDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		eventDialog = NewEventDialog()
-		eventDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := eventDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := eventDialogApp.SetScreen(eventDialogScreen).SetRoot(eventDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		eventDialog.Display()
+		ui = dialogtest.New(eventDialog)
 	})
 
 	It("display", func() {
-		eventDialog.Display()
-		eventDialogApp.Draw()
 		Expect(eventDialog.IsDisplay()).To(Equal(true))
 		Expect(eventDialog.focusElement).To(Equal(formFieldHasFocus))
 	})
 
 	It("set focus", func() {
-		eventDialogApp.SetFocus(eventDialog)
-		eventDialogApp.Draw()
+		ui.Focus(eventDialog)
 		Expect(eventDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -53,19 +34,13 @@ var _ = Describe("system event", Ordered, func() {
 			cancelAction = cancelWants
 		}
 		eventDialog.SetCancelFunc(cancelFunc)
-		eventDialogApp.SetFocus(eventDialog)
-		eventDialogApp.Draw()
-		eventDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		eventDialogApp.Draw()
+		ui.Focus(eventDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
 	It("hide", func() {
 		eventDialog.Hide()
 		Expect(eventDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		eventDialogApp.Stop()
 	})
 })

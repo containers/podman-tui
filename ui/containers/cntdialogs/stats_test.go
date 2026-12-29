@@ -1,52 +1,38 @@
 package cntdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 	"go.podman.io/podman/v6/pkg/domain/entities"
 )
 
-var _ = Describe("container stat", Ordered, func() {
-	var statDialogApp *tview.Application
-	var statDialogScreen tcell.SimulationScreen
+var _ = Describe("container stat", func() {
+	var ui *dialogtest.UI
 	var statDialog *ContainerStatsDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		statDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		statDialog = NewContainerStatsDialog()
-		statDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := statDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := statDialogApp.SetScreen(statDialogScreen).SetRoot(statDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
-	})
-
-	It("display", func() {
 		statChannel := make(chan entities.ContainerStatsReport)
 		statStream := true
 		statDialog.SetStatsChannel(&statChannel)
 		statDialog.SetStatsStream(&statStream)
 		statDialog.Display()
-		statDialogApp.Draw()
+		DeferCleanup(func() {
+			if statDialog.IsDisplay() {
+				statDialog.Hide()
+			}
+		})
+		ui = dialogtest.New(statDialog)
+	})
+
+	It("display", func() {
 		Expect(statDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		statDialogApp.SetFocus(statDialog)
-		statDialogApp.Draw()
+		ui.Focus(statDialog)
 		Expect(statDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -57,19 +43,13 @@ var _ = Describe("container stat", Ordered, func() {
 			cancelAction = cancelWants
 		}
 		statDialog.SetDoneFunc(cancelFunc)
-		statDialogApp.SetFocus(statDialog)
-		statDialogApp.Draw()
-		statDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		statDialogApp.Draw()
+		ui.Focus(statDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
 	It("hide", func() {
 		statDialog.Hide()
 		Expect(statDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		statDialogApp.Stop()
 	})
 })

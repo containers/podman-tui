@@ -1,56 +1,37 @@
 package imgdialogs
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("image build progress", Ordered, func() {
-	var buildDialogProgressApp *tview.Application
-	var buildProgressDialogScreen tcell.SimulationScreen
+var _ = Describe("image build progress", func() {
+	var ui *dialogtest.UI
 	var buildProgressDialog *ImageBuildProgressDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		buildDialogProgressApp = tview.NewApplication()
+	BeforeEach(func() {
 		buildProgressDialog = NewImageBuildProgressDialog()
-		buildProgressDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := buildProgressDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-
-		runApp = func() {
-			if err := buildDialogProgressApp.SetScreen(buildProgressDialogScreen).SetRoot(buildProgressDialog, true).Run(); err != nil {
-				panic(err)
+		buildProgressDialog.Display()
+		DeferCleanup(func() {
+			if buildProgressDialog.IsDisplay() {
+				buildProgressDialog.Hide()
 			}
-		}
-
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		})
+		ui = dialogtest.New(buildProgressDialog)
 	})
 
 	It("display", func() {
-		buildProgressDialog.Display()
-		buildDialogProgressApp.Draw()
 		Expect(buildProgressDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		buildDialogProgressApp.SetFocus(buildProgressDialog)
-		buildDialogProgressApp.Draw()
+		ui.Focus(buildProgressDialog)
 		Expect(buildProgressDialog.HasFocus()).To(Equal(true))
 	})
 
 	It("hide", func() {
 		buildProgressDialog.Hide()
 		Expect(buildProgressDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		buildDialogProgressApp.Stop()
 	})
 })

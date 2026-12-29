@@ -4,43 +4,28 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("input dialog", Ordered, func() {
-	var inputDialogApp *tview.Application
-	var inputDialogScreen tcell.SimulationScreen
+var _ = Describe("input dialog", func() {
 	var inputDialog *SimpleInputDialog
-	var runApp func()
+	var ui *dialogtest.UI
 
-	BeforeAll(func() {
-		inputDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		inputDialog = NewSimpleInputDialog("")
-		inputDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := inputDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := inputDialogApp.SetScreen(inputDialogScreen).SetRoot(inputDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		inputDialog.Display()
+		ui = dialogtest.New(inputDialog)
 	})
 
 	It("display", func() {
-		inputDialog.Display()
 		Expect(inputDialog.IsDisplay()).To(Equal(true))
 	})
 
 	It("set focus", func() {
-		inputDialogApp.SetFocus(inputDialog)
+		ui.Focus(inputDialog)
 		Expect(inputDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -63,7 +48,7 @@ var _ = Describe("input dialog", Ordered, func() {
 		Expect(selectButton.GetLabel()).To(Equal(buttonLabel))
 	})
 
-	It("set labyout height", func() {
+	It("set layout height", func() {
 		hasDesc := true
 		inputDialog.setLayout(hasDesc)
 		Expect(inputDialog.height).To(Equal(siDialogHeight))
@@ -100,8 +85,7 @@ var _ = Describe("input dialog", Ordered, func() {
 			enterButton = enterButtonWants
 		}
 		inputDialog.SetSelectedFunc(enterFunc)
-		inputDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		inputDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
 		Expect(enterButton).To(Equal(enterButtonWants))
 	})
 
@@ -112,12 +96,12 @@ var _ = Describe("input dialog", Ordered, func() {
 			cancelButton = cancelButtonWants
 		}
 		inputDialog.SetCancelFunc(cancelFunc)
-		inputDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
-		inputDialogApp.Draw()
+		ui.Press(tcell.KeyEsc)
 		Expect(cancelButton).To(Equal(cancelButtonWants))
 	})
 
 	It("hide", func() {
+		inputDialog.SetInputText("podman")
 		inputDialog.Hide()
 		Expect(inputDialog.IsDisplay()).To(Equal(false))
 		Expect(inputDialog.input.GetText()).To(Equal(""))
@@ -126,21 +110,12 @@ var _ = Describe("input dialog", Ordered, func() {
 	It("input handler", func() {
 		selectButton := inputDialog.form.GetButton(inputDialog.form.GetButtonCount() - 1)
 		cancelButton := inputDialog.form.GetButton(inputDialog.form.GetButtonCount() - 2)
-		inputDialog.Display()
-		inputDialogApp.Draw()
 		Expect(inputDialog.input.HasFocus()).To(Equal(true))
-		inputDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		inputDialogApp.Draw()
+		ui.Press(tcell.KeyTab)
 		Expect(cancelButton.HasFocus()).To(Equal(true))
-		inputDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		inputDialogApp.Draw()
+		ui.Press(tcell.KeyTab)
 		Expect(selectButton.HasFocus()).To(Equal(true))
-		inputDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		inputDialogApp.Draw()
+		ui.Press(tcell.KeyTab)
 		Expect(inputDialog.input.HasFocus()).To(Equal(true))
-	})
-
-	AfterAll(func() {
-		inputDialogApp.Stop()
 	})
 })

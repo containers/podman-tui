@@ -1,46 +1,29 @@
 package cntdialogs
 
 import (
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("container restore", Ordered, func() {
-	var restoreDialogApp *tview.Application
-	var restoreDialogScreen tcell.SimulationScreen
+var _ = Describe("container restore", func() {
+	var ui *dialogtest.UI
 	var restoreDialog *ContainerRestoreDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		restoreDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		restoreDialog = NewContainerRestoreDialog()
-		restoreDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := restoreDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := restoreDialogApp.SetScreen(restoreDialogScreen).SetRoot(restoreDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		restoreDialog.Display()
+		ui = dialogtest.New(restoreDialog)
 	})
 
 	It("display", func() {
-		restoreDialog.Display()
-		restoreDialogApp.Draw()
 		Expect(restoreDialog.IsDisplay()).To(Equal(true))
 		Expect(restoreDialog.focusElement).To(Equal(cntRestoreContainersFocus))
 	})
 
 	It("set focus", func() {
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
+		ui.Focus(restoreDialog)
 		Expect(restoreDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -52,10 +35,8 @@ var _ = Describe("container restore", Ordered, func() {
 		}
 		restoreDialog.SetCancelFunc(cancelFunc)
 		restoreDialog.focusElement = cntRestoreFormFocus
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
+		ui.Focus(restoreDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -67,12 +48,9 @@ var _ = Describe("container restore", Ordered, func() {
 		}
 		restoreDialog.SetRestoreFunc(cancelFunc)
 		restoreDialog.focusElement = cntRestoreFormFocus
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
+		ui.Focus(restoreDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(restoreAction).To(Equal(restoreWants))
 	})
 
@@ -84,7 +62,7 @@ var _ = Describe("container restore", Ordered, func() {
 
 		restoreDialog.SetContainers(cntList)
 		restoreDialog.Display()
-		restoreDialogApp.Draw()
+		ui.Draw()
 
 		optionCount := restoreDialog.containers.GetOptionCount()
 		Expect(optionCount).To(Equal(len(cntList) + 1))
@@ -98,7 +76,7 @@ var _ = Describe("container restore", Ordered, func() {
 
 		restoreDialog.SetPods(podList)
 		restoreDialog.Display()
-		restoreDialogApp.Draw()
+		ui.Draw()
 
 		optionCount := restoreDialog.pods.GetOptionCount()
 		Expect(optionCount).To(Equal(len(podList) + 1))
@@ -116,52 +94,39 @@ var _ = Describe("container restore", Ordered, func() {
 		restoreDialog.SetContainers(cntList)
 		restoreDialog.SetPods(podList)
 		restoreDialog.Display()
-		restoreDialogApp.Draw()
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(restoreDialog)
 		// container
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
+		ui.Press(tcell.KeyDown)
+		ui.Press(tcell.KeyEnter)
 
 		// pod
 		restoreDialog.setFocusElement()
-		restoreDialogApp.Draw()
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
-		restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		restoreDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(restoreDialog)
+		ui.Press(tcell.KeyEnter)
+		ui.Press(tcell.KeyDown)
+		ui.Press(tcell.KeyEnter)
 
 		// name
 		restoreDialog.setFocusElement()
-		restoreDialogApp.Draw()
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(restoreDialog)
 		// publish
 		restoreDialog.setFocusElement()
-		restoreDialogApp.Draw()
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(restoreDialog)
 		// Import
 		restoreDialog.setFocusElement()
-		restoreDialogApp.Draw()
-		restoreDialogApp.SetFocus(restoreDialog)
-		restoreDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(restoreDialog)
 
 		for i := 0; i < 8; i++ {
 			restoreDialog.setFocusElement()
-			restoreDialogApp.Draw()
-			restoreDialogApp.SetFocus(restoreDialog)
-			restoreDialogApp.Draw()
-			restoreDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-			restoreDialogApp.Draw()
+			ui.Draw()
+			ui.Focus(restoreDialog)
+			ui.Press(tcell.KeyEnter)
 		}
 
 		restoreOpts := restoreDialog.GetRestoreOptions()
@@ -182,9 +147,5 @@ var _ = Describe("container restore", Ordered, func() {
 	It("hide", func() {
 		restoreDialog.Hide()
 		Expect(restoreDialog.IsDisplay()).To(Equal(false))
-	})
-
-	AfterAll(func() {
-		restoreDialogApp.Stop()
 	})
 })

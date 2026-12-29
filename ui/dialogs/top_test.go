@@ -3,38 +3,23 @@ package dialogs
 import (
 	"strings"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 )
 
-var _ = Describe("top dialog", Ordered, func() {
-	var topDialogApp *tview.Application
-	var topDialogScreen tcell.SimulationScreen
+var _ = Describe("top dialog", func() {
 	var topDialog *TopDialog
-	var runApp func()
+	var ui *dialogtest.UI
 
-	BeforeAll(func() {
-		topDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		topDialog = NewTopDialog()
-		topDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := topDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := topDialogApp.SetScreen(topDialogScreen).SetRoot(topDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		topDialog.Display()
+		ui = dialogtest.New(topDialog)
 	})
 
 	It("display", func() {
-		topDialog.Display()
 		Expect(topDialog.IsDisplay()).To(Equal(true))
 	})
 
@@ -45,7 +30,7 @@ var _ = Describe("top dialog", Ordered, func() {
 	})
 
 	It("set focus", func() {
-		topDialogApp.SetFocus(topDialog)
+		ui.Focus(topDialog)
 		Expect(topDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -56,8 +41,7 @@ var _ = Describe("top dialog", Ordered, func() {
 			enterButton = enterButtonWants
 		}
 		topDialog.SetCancelFunc(enterFunc)
-		topDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		topDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
 		Expect(enterButton).To(Equal(enterButtonWants))
 	})
 
@@ -73,22 +57,15 @@ var _ = Describe("top dialog", Ordered, func() {
 			{"row02", "r02_pid", "r02_ppid", "r02_cpu", "r02_elapsed", "r02_tty", "r02_time", "r02_command"},
 			{"row03", "r03_pid", "r03_ppid", "r03_cpu", "r03_elapsed", "r03_tty", "r03_time", "r03_command"},
 		}
-		topDialog.Display()
 		topDialog.UpdateResults(TopPodInfo, "", "", topContent)
-		topDialogApp.Draw()
+		ui.Draw()
 		row := 1
 		Expect(topDialog.table.GetCell(row, 0).Text).To(Equal(topContent[row][0]))
-		topDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		topDialogApp.Draw()
+		ui.Press(tcell.KeyDown)
 		currentRow, _ := topDialog.table.GetSelection()
 		Expect(currentRow).To(Equal(row + 1))
-		topDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		topDialogApp.Draw()
+		ui.Press(tcell.KeyDown)
 		currentRow, _ = topDialog.table.GetSelection()
 		Expect(currentRow).To(Equal(row + 2))
-	})
-
-	AfterAll(func() {
-		topDialogApp.Stop()
 	})
 })

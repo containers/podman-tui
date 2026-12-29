@@ -3,45 +3,30 @@ package netdialogs
 import (
 	"fmt"
 
+	"github.com/containers/podman-tui/ui/internal/dialogtest"
 	"github.com/gdamore/tcell/v2"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/rivo/tview"
-	"github.com/rs/zerolog"
 	"go.podman.io/podman/v6/pkg/domain/entities"
 )
 
-var _ = Describe("network connect", Ordered, func() {
-	var netConnectDialogApp *tview.Application
-	var netConnectDialogScreen tcell.SimulationScreen
+var _ = Describe("network connect", func() {
+	var ui *dialogtest.UI
 	var netConnectDialog *NetworkConnectDialog
-	var runApp func()
 
-	BeforeAll(func() {
-		netConnectDialogApp = tview.NewApplication()
+	BeforeEach(func() {
 		netConnectDialog = NewNetworkConnectDialog()
-		netConnectDialogScreen = tcell.NewSimulationScreen("UTF-8")
-		err := netConnectDialogScreen.Init()
-		if err != nil {
-			panic(err)
-		}
-		runApp = func() {
-			if err := netConnectDialogApp.SetScreen(netConnectDialogScreen).SetRoot(netConnectDialog, true).Run(); err != nil {
-				panic(err)
-			}
-		}
-		zerolog.SetGlobalLevel(zerolog.Disabled)
-		go runApp()
+		netConnectDialog.Display()
+		ui = dialogtest.New(netConnectDialog)
 	})
 
 	It("display", func() {
-		netConnectDialog.Display()
 		Expect(netConnectDialog.IsDisplay()).To(Equal(true))
 		Expect(netConnectDialog.focusElement).To(Equal(netConnectContainerFocus))
 	})
 
 	It("set focus", func() {
-		netConnectDialogApp.SetFocus(netConnectDialog)
+		ui.Focus(netConnectDialog)
 		Expect(netConnectDialog.HasFocus()).To(Equal(true))
 	})
 
@@ -53,10 +38,8 @@ var _ = Describe("network connect", Ordered, func() {
 		}
 		netConnectDialog.SetCancelFunc(cancelFunc)
 		netConnectDialog.focusElement = netConnectFormFocus
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Focus(netConnectDialog)
+		ui.Press(tcell.KeyEnter)
 		Expect(cancelAction).To(Equal(cancelWants))
 	})
 
@@ -68,12 +51,9 @@ var _ = Describe("network connect", Ordered, func() {
 		}
 		netConnectDialog.SetConnectFunc(cancelFunc)
 		netConnectDialog.focusElement = netConnectFormFocus
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Focus(netConnectDialog)
+		ui.Press(tcell.KeyTab)
+		ui.Press(tcell.KeyEnter)
 		Expect(connectAction).To(Equal(connectWants))
 	})
 
@@ -118,51 +98,39 @@ var _ = Describe("network connect", Ordered, func() {
 		})
 
 		netConnectDialog.Hide()
-		netConnectDialogApp.Draw()
+		ui.Draw()
 		netConnectDialog.SetContainers(containerList)
 		netConnectDialog.Display()
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
+		ui.Focus(netConnectDialog)
 
 		// container
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Press(tcell.KeyEnter)
+		ui.Press(tcell.KeyDown)
+		ui.Press(tcell.KeyEnter)
 
 		// alias
 		netConnectDialog.setFocusElement()
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(256, 97, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netConnectDialog)
+		ui.Type("a")
 
 		// ipv4
 		netConnectDialog.setFocusElement()
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(256, 99, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netConnectDialog)
+		ui.Type("c")
 
 		// ipv6
 		netConnectDialog.setFocusElement()
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(256, 100, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netConnectDialog)
+		ui.Type("d")
 
 		// mac address
 		netConnectDialog.setFocusElement()
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.SetFocus(netConnectDialog)
-		netConnectDialogApp.Draw()
-		netConnectDialogApp.QueueEvent(tcell.NewEventKey(256, 101, tcell.ModNone))
-		netConnectDialogApp.Draw()
+		ui.Draw()
+		ui.Focus(netConnectDialog)
+		ui.Type("e")
 
 		connectOptions := netConnectDialog.GetConnectOptions()
 		Expect(connectOptions.Container).To(Equal(containerList[1].ID[0:12]))
@@ -179,9 +147,5 @@ var _ = Describe("network connect", Ordered, func() {
 		Expect(netConnectDialog.ipv4.GetText()).To(Equal(""))
 		Expect(netConnectDialog.ipv6.GetText()).To(Equal(""))
 		Expect(netConnectDialog.macAddr.GetText()).To(Equal(""))
-	})
-
-	AfterAll(func() {
-		netConnectDialogApp.Stop()
 	})
 })
