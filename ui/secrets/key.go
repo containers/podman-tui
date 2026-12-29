@@ -26,7 +26,7 @@ func (s *Secrets) InputHandler() func(event *tcell.EventKey, setFocus func(p tvi
 
 		// table handlers
 		if s.table.HasFocus() { //nolint:nestif
-			if event.Rune() == utils.CommandMenuKey.Rune() {
+			if utils.CommandMenuKey.MatchesLetter(event) {
 				if s.cmdDialog.GetCommandCount() <= 1 {
 					return
 				}
@@ -38,7 +38,7 @@ func (s *Secrets) InputHandler() func(event *tcell.EventKey, setFocus func(p tvi
 			}
 
 			// display sort menu
-			if event.Rune() == utils.SortMenuKey.Rune() {
+			if utils.SortMenuKey.MatchesLetter(event) {
 				s.sortDialog.Display()
 				setFocus(s)
 

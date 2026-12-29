@@ -34,7 +34,7 @@ func (vols *Volumes) InputHandler() func(event *tcell.EventKey, setFocus func(p 
 }
 
 func (vols *Volumes) processTableInputHandler(event *tcell.EventKey, setFocus func(p tview.Primitive)) {
-	if event.Rune() == utils.CommandMenuKey.Rune() {
+	if utils.CommandMenuKey.MatchesLetter(event) {
 		if vols.cmdDialog.GetCommandCount() <= 1 {
 			return
 		}
@@ -45,7 +45,7 @@ func (vols *Volumes) processTableInputHandler(event *tcell.EventKey, setFocus fu
 	}
 
 	// display sort menu
-	if event.Rune() == utils.SortMenuKey.Rune() {
+	if utils.SortMenuKey.MatchesLetter(event) {
 		vols.sortDialog.Display()
 		setFocus(vols)
 

@@ -26,7 +26,7 @@ func (sys *System) InputHandler() func(event *tcell.EventKey, setFocus func(p tv
 
 		// table handlers
 		if sys.connTable.HasFocus() { //nolint:nestif
-			if event.Rune() == utils.CommandMenuKey.Rune() {
+			if utils.CommandMenuKey.MatchesLetter(event) {
 				if sys.cmdDialog.GetCommandCount() <= 1 {
 					return
 				}
@@ -38,7 +38,7 @@ func (sys *System) InputHandler() func(event *tcell.EventKey, setFocus func(p tv
 			}
 
 			// display sort menu
-			if event.Rune() == utils.SortMenuKey.Rune() {
+			if utils.SortMenuKey.MatchesLetter(event) {
 				sys.sortDialog.Display()
 				setFocus(sys)
 

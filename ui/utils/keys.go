@@ -9,25 +9,25 @@ import (
 
 var (
 	CommandMenuKey = uiKeyInfo{
-		Key:      tcell.Key(256), //nolint:mnd
+		Key:      tcell.KeyRune,
 		KeyRune:  rune('m'),
 		KeyLabel: "m",
 		KeyDesc:  "display command menu",
 	}
 	SortMenuKey = uiKeyInfo{
-		Key:      tcell.Key(256), //nolint:mnd
+		Key:      tcell.KeyRune,
 		KeyRune:  rune('s'),
 		KeyLabel: "s",
 		KeyDesc:  "display sort menu",
 	}
 	NextScreenKey = uiKeyInfo{
-		Key:      tcell.Key(256), //nolint:mnd
+		Key:      tcell.KeyRune,
 		KeyRune:  rune('l'),
 		KeyLabel: "l",
 		KeyDesc:  "switch to next screen",
 	}
 	PreviousScreenKey = uiKeyInfo{
-		Key:      tcell.Key(256), //nolint:mnd
+		Key:      tcell.KeyRune,
 		KeyRune:  rune('h'),
 		KeyLabel: "h",
 		KeyDesc:  "switch to previous screen",
@@ -137,31 +137,31 @@ var (
 )
 
 // UIKeysBindings user interface key bindings.
-var UIKeysBindings = []uiKeyInfo{
-	CommandMenuKey,
-	SortMenuKey,
-	NextScreenKey,
-	PreviousScreenKey,
-	MoveUpKey,
-	MoveDownKey,
-	CloseDialogKey,
-	SwitchFocusKey,
-	DeleteKey,
-	ArrowUpKey,
-	ArrowDownKey,
-	ArrowLeftKey,
-	ArrowRightKey,
-	ScrollUpKey,
-	ScrollDownKey,
-	AppExitKey,
-	HelpScreenKey,
-	SystemScreenKey,
-	PodsScreenKey,
-	ContainersScreenKey,
-	VolumesScreenKey,
-	ImagesScreenKey,
-	NetworksScreenKey,
-	SecretsScreenKey,
+var UIKeysBindings = []*uiKeyInfo{
+	&CommandMenuKey,
+	&SortMenuKey,
+	&NextScreenKey,
+	&PreviousScreenKey,
+	&MoveUpKey,
+	&MoveDownKey,
+	&CloseDialogKey,
+	&SwitchFocusKey,
+	&DeleteKey,
+	&ArrowUpKey,
+	&ArrowDownKey,
+	&ArrowLeftKey,
+	&ArrowRightKey,
+	&ScrollUpKey,
+	&ScrollDownKey,
+	&AppExitKey,
+	&HelpScreenKey,
+	&SystemScreenKey,
+	&PodsScreenKey,
+	&ContainersScreenKey,
+	&VolumesScreenKey,
+	&ImagesScreenKey,
+	&NetworksScreenKey,
+	&SecretsScreenKey,
 }
 
 type uiKeyInfo struct {
@@ -187,14 +187,19 @@ func (key *uiKeyInfo) Description() string {
 	return key.KeyDesc
 }
 
-// ParseKeyEventKey parsed and changes key events key and rune base on keyname.
+// MatchesLetter distinguishes a plain letter from a Ctrl key with the same rune.
+func (key *uiKeyInfo) MatchesLetter(event *tcell.EventKey) bool {
+	return event.Key() == tcell.KeyRune && event.Modifiers() == tcell.ModNone && event.Rune() == key.KeyRune
+}
+
+// ParseKeyEventKey translates navigation shortcuts into their equivalent keys.
 func ParseKeyEventKey(event *tcell.EventKey) *tcell.EventKey {
 	log.Debug().Msgf("utils: parse key event (%v) key=%v name=%v", event, event.Key(), event.Name())
 
-	switch event.Rune() {
-	case MoveUpKey.KeyRune:
+	switch {
+	case MoveUpKey.MatchesLetter(event):
 		return tcell.NewEventKey(MoveUpKey.Key, MoveUpKey.KeyRune, tcell.ModNone)
-	case MoveDownKey.KeyRune:
+	case MoveDownKey.MatchesLetter(event):
 		return tcell.NewEventKey(MoveDownKey.Key, MoveDownKey.KeyRune, tcell.ModNone)
 	}
 

@@ -65,7 +65,7 @@ Building from source (Linux, Windows and MacOS) or installing packaged versions 
 
 ## Key Bindings
 
-podman-tui uses following keyboard keys for different actions:
+The following shortcuts are the defaults.
 
 | Action                           | Key        |
 | -------------------------------- | ---------- |
@@ -91,6 +91,60 @@ podman-tui uses following keyboard keys for different actions:
 | Display images screen            | F6         |
 | Display networks screen          | F7         |
 | Display secrets screen           | F8         |
+
+### Custom shortcuts
+
+Create `podman-tui/config.toml` in your user configuration directory and restart
+podman-tui:
+  * On Linux the path is `$XDG_CONFIG_HOME/podman-tui/config.toml` or
+  `~/.config/podman-tui/config.toml` when `XDG_CONFIG_HOME` is unset.
+  * On macOS use
+  `~/Library/Application Support/podman-tui/config.toml`.
+  * On Windows use
+  `%AppData%\podman-tui\config.toml`.
+
+Include only the shortcuts you want to change. For example, to exit with F10
+and swap the Containers and Pods screens, use the following settings.
+
+```toml
+[keybindings]
+exit = "F10"
+containers = "F3"
+pods = "F4"
+```
+
+The complete set of configurable defaults is shown below.
+
+```toml
+[keybindings]
+exit = "Ctrl+C"
+help = "F1"
+system = "F2"
+pods = "F3"
+containers = "F4"
+volumes = "F5"
+images = "F6"
+networks = "F7"
+secrets = "F8"
+
+command_menu = "m"
+sort_menu = "s"
+previous_screen = "h"
+next_screen = "l"
+move_up = "k"
+move_down = "j"
+```
+
+- Exit and screen shortcuts accept F1 through F12. Exit also accepts Ctrl
+  combined with C, G, N, O, R or T. Exit works even in dialogs.
+- Screen shortcuts also accept Ctrl+A through Ctrl+Z except H, I, J, M, P,
+  Q, S and Z. These combinations can conflict with terminal controls,
+  special keys or the detach sequence.
+- Menu and navigation shortcuts accept one letter. Values are case-insensitive
+  in the file. Use the lowercase letter when navigating.
+- Esc, Tab, Delete, arrow keys and Page Up/Down remain fixed.
+- Each shortcut must be unique, including defaults you keep. Invalid settings
+  stop startup with an error. The help screen and menu show the active bindings.
 
 ## Color Themes
 

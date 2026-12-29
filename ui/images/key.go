@@ -35,7 +35,7 @@ func (img *Images) InputHandler() func(event *tcell.EventKey, setFocus func(p tv
 		// table handlers
 		if img.table.HasFocus() { //nolint:nestif
 			img.selectedID, img.selectedName = img.getSelectedItem()
-			if event.Rune() == utils.CommandMenuKey.Rune() {
+			if utils.CommandMenuKey.MatchesLetter(event) {
 				if img.cmdDialog.GetCommandCount() <= 1 {
 					return
 				}
@@ -47,7 +47,7 @@ func (img *Images) InputHandler() func(event *tcell.EventKey, setFocus func(p tv
 			}
 
 			// display sort menu
-			if event.Rune() == utils.SortMenuKey.Rune() {
+			if utils.SortMenuKey.MatchesLetter(event) {
 				img.sortDialog.Display()
 				setFocus(img)
 
