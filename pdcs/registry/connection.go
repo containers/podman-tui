@@ -5,7 +5,9 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"os/user"
 
+	"github.com/kevinburke/ssh_config"
 	"go.podman.io/podman/v6/pkg/bindings"
 )
 
@@ -19,29 +21,15 @@ func GetConnection() (context.Context, error) {
 	}
 
 	if pdcsRegistry.connContext == nil {
-		var (
-			conn       context.Context
-			err        error
-			passPhrase string
-		)
-
-		dest := ConnectionURI()
-
-		connURI, err := url.Parse(dest)
+		connURI, err := connectionURI(ConnectionURI(), os.Getenv("CONTAINER_PASSPHRASE"), ssh_config.Get)
 		if err != nil {
 			return nil, err
 		}
 
-		if v, found := os.LookupEnv("CONTAINER_PASSPHRASE"); found {
-			passPhrase = v
-		}
-
-		connURI.User = url.UserPassword(connURI.User.String(), passPhrase)
-
 		ctx := context.Background()
 		ctx, cancel := context.WithCancel(ctx)
 
-		conn, err = bindings.NewConnectionWithIdentity(ctx, connURI.String(), ConnectionIdentity(), false)
+		conn, err := bindings.NewConnectionWithIdentity(ctx, connURI, ConnectionIdentity(), false)
 		if err != nil {
 			cancel()
 
@@ -55,4 +43,34 @@ func GetConnection() (context.Context, error) {
 	}
 
 	return *pdcsRegistry.connContext, nil
+}
+
+func connectionURI(dest, passphrase string, lookup func(string, string) string) (string, error) {
+	u, err := url.Parse(dest)
+	if err != nil {
+		return "", err
+	}
+
+	if u.Scheme != "ssh" || passphrase == "" {
+		return dest, nil
+	}
+
+	// Podman skips SSH user discovery once the URL contains a passphrase.
+	username := u.User.Username()
+	if username == "" {
+		username = lookup(u.Hostname(), "User")
+	}
+
+	if username == "" {
+		current, err := user.Current()
+		if err != nil {
+			return "", err
+		}
+
+		username = current.Username
+	}
+
+	u.User = url.UserPassword(username, passphrase)
+
+	return u.String(), nil
 }
