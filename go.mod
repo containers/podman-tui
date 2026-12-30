@@ -9,7 +9,7 @@ require (
 	github.com/gdamore/tcell/v2 v2.13.10
 	github.com/hashicorp/go-multierror v1.1.1
 	github.com/hinshun/vt10x v0.0.0-20220301184237-5011da428d02
-	github.com/kevinburke/ssh_config v1.5.0
+	github.com/kevinburke/ssh_config v1.6.0
 	github.com/navidys/tvxwidgets v0.15.0
 	github.com/onsi/ginkgo/v2 v2.37.0
 	github.com/onsi/gomega v1.45.1
